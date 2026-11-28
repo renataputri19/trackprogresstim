@@ -145,6 +145,12 @@
                                     <svg class="h-[18px] w-[18px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
                                     Pengaturan
                                 </a>
+                                @if($rkUser->is_it_staff)
+                                <a href="{{ route('hosted-apps.admin.index') }}" class="rk-menu-item">
+                                    <svg class="h-[18px] w-[18px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20"/><path d="m9 13-2 2 2 2"/><path d="m15 13 2 2-2 2"/></svg>
+                                    Kelola Aplikasi Web
+                                </a>
+                                @endif
                                 <button type="button" id="rk-menu-theme" class="rk-menu-item w-full text-left">
                                     <svg class="h-[18px] w-[18px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
                                     <span id="rk-menu-theme-label">Mode Gelap</span>
@@ -176,6 +182,9 @@
                 @auth
                     <a href="{{ route('welcome') }}" class="rk-menu-item rounded-lg">Dashboard</a>
                     <a href="{{ route('settings') }}" class="rk-menu-item rounded-lg">Pengaturan</a>
+                    @if(auth()->user()->is_it_staff)
+                        <a href="{{ route('hosted-apps.admin.index') }}" class="rk-menu-item rounded-lg">Kelola Aplikasi Web</a>
+                    @endif
                 @else
                     <a href="{{ route('documentation.index') }}" class="rk-menu-item rounded-lg">Documentation</a>
                     <a href="{{ route('tutorials.index') }}" class="rk-menu-item rounded-lg">Tutorials</a>

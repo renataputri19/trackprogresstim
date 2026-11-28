@@ -24,8 +24,11 @@ Homestead.json
 Homestead.yaml
 
 # ---- Database dumps ----
-# Stray/ad-hoc dumps anywhere (e.g. the raw prod export) stay OUT of git:
+# Stray/ad-hoc dumps anywhere (e.g. the raw prod export) stay OUT of git,
+# compressed ones too (Dokploy's backups download as *.sql.gz):
 *.sql
+*.sql.gz
+*.sql.zip
 # ...EXCEPT the intentionally-committed bundled seed (private repo):
 !database/seed/init.sql
 !database/seed/init.sql.gz

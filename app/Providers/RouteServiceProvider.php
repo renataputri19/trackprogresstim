@@ -34,6 +34,11 @@ class RouteServiceProvider extends ServiceProvider
                 ->prefix('api')
                 ->group(base_path('routes/api.php'));
 
+            // Hosted apps' databases. Before web.php, whose catch-all
+            // /{category}/{year}/{slug}/{file} route would swallow these URLs.
+            Route::middleware('hosted-db')
+                ->group(base_path('routes/hosted-db.php'));
+
             Route::middleware('web')
                 ->group(base_path('routes/web.php'));
         });

@@ -26,6 +26,10 @@ use App\Http\Controllers\VhtsController;
 use App\Http\Controllers\VhtsControllerv2;
 use App\Http\Controllers\VhtsControllerv3;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\HostedAppAdminController;
+use App\Http\Controllers\HostedAppDatabaseController;
+use App\Http\Controllers\HostedAppController;
+use App\Models\HostedApp;
 
 /*
 |--------------------------------------------------------------------------
@@ -548,6 +552,57 @@ Route::get('/vhts-main', function() {
 Route::get('/vhts/validate', function() {
     return redirect('/bahtera/v1');
 });
+
+// Aplikasi Web: IT staff upload HTML apps and choose who may open them.
+Route::middleware(['auth', 'it_staff'])
+    ->prefix('kelola-aplikasi')
+    ->name('hosted-apps.admin.')
+    ->group(function () {
+        Route::get('/', [HostedAppAdminController::class, 'index'])->name('index');
+        Route::get('/create', [HostedAppAdminController::class, 'create'])->name('create');
+        Route::post('/', [HostedAppAdminController::class, 'store'])->name('store');
+        Route::get('/{hostedApp}/edit', [HostedAppAdminController::class, 'edit'])->name('edit');
+        Route::match(['put', 'post'], '/{hostedApp}', [HostedAppAdminController::class, 'update'])->name('update');
+        Route::patch('/{hostedApp}/toggle', [HostedAppAdminController::class, 'toggle'])->name('toggle');
+        Route::delete('/{hostedApp}', [HostedAppAdminController::class, 'destroy'])->name('destroy');
+
+        // The app's own database: settings, saved copies of production data,
+        // import / copy, tables and rows, login accounts.
+        Route::prefix('/{hostedApp}/database')->name('db.')->controller(HostedAppDatabaseController::class)->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::post('/settings', 'settings')->name('settings');
+            Route::post('/connect', 'connect')->name('connect');
+            Route::post('/disable', 'disable')->name('disable');
+            Route::post('/snapshots', 'snapshotStore')->name('snapshots.store');
+            Route::get('/snapshots/{snapshot}', 'snapshotDownload')->whereNumber('snapshot')->name('snapshots.download');
+            Route::post('/snapshots/{snapshot}/restore', 'snapshotRestore')->whereNumber('snapshot')->name('snapshots.restore');
+            Route::delete('/snapshots/{snapshot}', 'snapshotDestroy')->whereNumber('snapshot')->name('snapshots.destroy');
+            Route::get('/export', 'export')->name('export');
+            Route::post('/import', 'import')->name('import');
+            Route::post('/copy', 'copy')->name('copy');
+            Route::post('/tables', 'tableStore')->name('tables.store');
+            Route::get('/tables/{table}', 'tableShow')->name('tables.show');
+            Route::put('/tables/{table}', 'tableUpdate')->name('tables.update');
+            Route::delete('/tables/{table}', 'tableDestroy')->name('tables.destroy');
+            Route::post('/tables/{table}/rows', 'rowStore')->name('rows.store');
+            Route::put('/tables/{table}/rows/{row}', 'rowUpdate')->whereNumber('row')->name('rows.update');
+            Route::delete('/tables/{table}/rows/{row}', 'rowDestroy')->whereNumber('row')->name('rows.destroy');
+            Route::post('/users', 'userStore')->name('users.store');
+            Route::put('/users/{dbUser}/password', 'userPassword')->whereNumber('dbUser')->name('users.password');
+            Route::delete('/users/{dbUser}', 'userDestroy')->whereNumber('dbUser')->name('users.destroy');
+        });
+    });
+
+// Hosted HTML apps, served at /{category}/{year}/{slug}/ (+ their files).
+// Keep these LAST, just above the fallback: every route above wins over this
+// catch-all pattern, and a category may not reuse an existing first segment
+// (HostedApp::reservedCategories). Access is checked per app in the controller.
+Route::get('/{category}/{year}/{slug}', [HostedAppController::class, 'show'])
+    ->where(['category' => HostedApp::SEGMENT_PATTERN, 'year' => '[0-9]{4}', 'slug' => HostedApp::SEGMENT_PATTERN])
+    ->name('hosted-apps.show');
+Route::get('/{category}/{year}/{slug}/{file}', [HostedAppController::class, 'asset'])
+    ->where(['category' => HostedApp::SEGMENT_PATTERN, 'year' => '[0-9]{4}', 'slug' => HostedApp::SEGMENT_PATTERN, 'file' => '.+'])
+    ->name('hosted-apps.asset');
 
 // This route should be placed at the end of your route definitions
 Route::fallback(function () {

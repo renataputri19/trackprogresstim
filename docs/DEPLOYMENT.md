@@ -129,6 +129,97 @@ volume** on the app service mounted at:
 
 so uploads survive redeploys.
 
+### 4f. Aplikasi Web (hosted HTML apps)
+IT staff upload HTML apps at `/kelola-aplikasi`; each is served at
+`/{category}/{year}/{slug}/`. Their files are stored **in the database**
+(`hosted_apps`, `hosted_app_files`), not on disk, so no extra volume is needed
+and they can never be fetched around the access check (unlike files under
+`/storage`). The migration only adds those two tables.
+
+`docker/nginx.conf` has a `location` that sends `/{category}/{year}/{slug}/{file}`
+to Laravel. It must stay **above** the static-asset regex: without it, an app's
+images/JS 404 in nginx before Laravel sees them.
+
+#### App databases (replacing Supabase)
+**Each app chooses** where its data lives (Upload / Edit form → section 2
+"Database"), and can change it later both ways:
+- **Supabase (sesuai HTML):** RENTAK only serves the files; the app calls
+  whatever its HTML calls (its developer's Supabase, another backend, or
+  none). Nothing else is set up. This is the default.
+- **Database RENTAK:** the app's tables, rows and logins live in RENTAK's
+  database, filled from the developer's SQL file (optional; without one it
+  starts empty), and the HTML's Supabase addresses are switched to it.
+
+Going back to Supabase only turns the switch off: the RENTAK data stays and
+is used again if RENTAK is chosen later; data entered meanwhile on either
+side is not copied to the other. Moving an app to RENTAK runs the firewall
+check first (below) and warns that data already in Supabase does not move by
+itself (move it with the Database tab's import first). The app list shows
+"Database RENTAK" or "Database RENTAK disiapkan · belum dipakai".
+
+Apps written for Supabase (SIMPATI) reach their RENTAK database at
+`/{category}/{year}/{slug}/_db`, which answers in Supabase's formats
+(Kelola Aplikasi → app → **Database** for tables, accounts and imports).
+
+- **Switch "Pakai Database RENTAK"** (Database → 1): while on, the app's
+  Supabase / `*.workers.dev` addresses are replaced by its `_db` address as
+  the files are served. The stored HTML never changes, so new versions can be
+  uploaded as-is and turning the switch off goes straight back to Supabase.
+  Enabling the database does *not* move the app; the switch does. Order:
+  enable → import from Supabase → check accounts → switch on.
+- Without the switch, the app's config line can be changed by hand instead:
+  `const SB_DIRECT=new URL('_db',location.href).href, SB_PROXY=SB_DIRECT, SB_KEY='rentak';`.
+
+- Migration `2026_11_27_000002` only **adds** tables (`hosted_app_tables`,
+  `hosted_app_rows`, `hosted_app_users`, `hosted_app_refresh_tokens`,
+  `hosted_app_snapshots`) and two columns on `hosted_apps`. Verified against a
+  copy of the production dump: every existing table identical afterwards,
+  rollback restores it exactly.
+- App rows are JSON documents, so an app adding columns/tables never needs a
+  migration. The app's server logic (SIMPATI numbering, user functions,
+  triggers) is PHP: `app/Services/HostedDb/Packs/`.
+- **Data safety:** uploading a new HTML version never touches data, and an
+  automatic copy is saved first. "Simpan Data Prod" saves copies by hand;
+  copies can be downloaded or restored. All of it lives in the RENTAK DB, so
+  the DB backups cover it too.
+- **WAF:** `_db` calls carry PostgREST-style queries (`?select=*&kunci=like.desk:%`,
+  `order=…`) and users' free text, which a WAF may mistake for SQL injection.
+  **Check it from the app's Database page → "Cek firewall"** (run on each
+  domain: dev goes through SafeLine, prod through Cloudflare). It sends the
+  usual kinds of calls to `…/_db/cek-firewall/…`, which reads and writes
+  nothing; it also runs by itself before the switch is turned on. If anything
+  is blocked, exempt `_db` and check again:
+  - Cloudflare: Security → WAF → Custom rules → *URI Path* contains `/_db/`
+    → action **Skip** (managed rules).
+  - SafeLine: the app's custom rules → *URL path* contains `/_db/` → **Allow**.
+
+  Exempting `_db` is safe: that code never puts request text into SQL (rows
+  are JSON documents; filters run in PHP, values are bound parameters), and
+  every `_db` answer carries an `X-Rentak-Db: 1` header.
+- **Importing from Supabase (Database → 5):** a PostgreSQL file (.sql /
+  .sql.gz: an app's install script, or a pg_dump with COPY data and
+  `auth.users`) is read without running it: tables, keys, defaults, unique
+  columns, RLS policies → access rules, rows, and accounts with their password
+  hashes. "Tambah & perbarui" works like re-running the script in Supabase's
+  SQL editor; "Ganti seluruh data" makes the database exactly the file. The
+  report (kept on the page) lists SQL functions the app's pack doesn't cover
+  and writes the app makes that the imported rules would refuse.
+- **New app in one step (Kelola Aplikasi → Upload):** choose "Database
+  RENTAK", then HTML + SQL file (+ an optional first login account). The
+  database is turned on (with the function
+  pack matching the SQL's functions, if any), the file imported, and the HTML's
+  Supabase addresses switched to it. All or nothing: a bad SQL file creates no
+  app. **New version (Edit):** a new HTML never changes data; an SQL file there
+  only *adds* (new tables, columns, rules, starter rows, accounts); existing
+  rows and accounts are never changed, and a table's rules change only if the
+  file sets its RLS/policies.
+- **Moving SIMPATI:** import its install script
+  (`00_instalasi_lengkap_gabungan_updated.sql`, from its developer), then its
+  production data with the export SQL shown on the page, then turn the switch
+  on. SIMPATI's functions, triggers and rules (`Packs/SimpatiPack.php`) follow
+  that script; open question for its developer: the script lets admins only
+  *update* `pengaturan`, while the app also inserts/deletes there.
+
 ---
 
 ## 5. Git workflow (dev → main)
