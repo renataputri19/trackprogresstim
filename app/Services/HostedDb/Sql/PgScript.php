@@ -406,6 +406,7 @@ final class PgScript
         }
 
         $tuples = [];
+        $records = null;
         if (self::accept($t, $i, 'default', 'values')) {
             $tuples[] = [];
             $columns = [];
@@ -417,6 +418,8 @@ final class PgScript
                 }
                 $i++;
             }
+        } elseif (($records = self::populateRecordset($t, $i)) !== null) {
+            // rows given as a JSON array: select * from jsonb_populate_recordset(null::t, '[…]'::jsonb)
         } else {
             $this->skip('INSERT … SELECT');
             $this->warnings[] = 'INSERT INTO ' . $name . ' … SELECT dilewati (isinya dihitung dari tabel lain).';
@@ -460,10 +463,18 @@ final class PgScript
         }
         $types = $this->columnTypes($name);
         $columns ??= array_keys($types);
-        if (! $columns && $tuples) {
+        if (! $columns && ($tuples || $records)) {
             $this->warnings[] = 'INSERT INTO ' . $name . ' tanpa daftar kolom, dan struktur tabelnya tidak ada di file: dilewati.';
 
             return;
+        }
+        // A key missing from a JSON object is NULL, as jsonb_populate_recordset gives it.
+        foreach ($records ?? [] as $record) {
+            $row = [];
+            foreach ($columns as $column) {
+                $row[$column] = PgValue::convert($record[$column] ?? null, $types[$column] ?? null);
+            }
+            $this->addRow($name, $row, $conflict, $guard);
         }
 
         $warned = false;
@@ -780,6 +791,42 @@ final class PgScript
         $schema = array_pop($parts);
 
         return $schema === null || $schema === 'public' ? $name : $schema . '.' . $name;
+    }
+
+    /**
+     * "select * from jsonb_populate_recordset(null::t, '[…]'::jsonb) [as x]" at $i
+     * (also json_…): the JSON objects, with $i moved past it; else null and $i unchanged.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    private static function populateRecordset(array $t, int &$i): ?array
+    {
+        $j = $i;
+        if (! self::accept($t, $j, 'select') || ($t[$j] ?? null) !== ['op', '*'] || self::word($t, $j + 1) !== 'from') {
+            return null;
+        }
+        $j += 2;
+        $fn = self::qualified($t, $j);
+        if (! in_array(end($fn), ['jsonb_populate_recordset', 'json_populate_recordset'], true)) {
+            return null;
+        }
+        $args = self::splitTop(self::paren($t, $j), ',');
+        $json = $args[1][0] ?? null;
+        if (count($args) !== 2 || ! in_array($json[0] ?? null, ['str', 'dollar'], true)) {
+            return null;
+        }
+        $records = json_decode($json[1], true);
+        if (! is_array($records) || ! array_is_list($records) || array_filter($records, fn ($r) => ! is_array($r))) {
+            return null;
+        }
+        if (self::accept($t, $j, 'as')) {
+            $j++;
+        } elseif (($t[$j][0] ?? null) === 'id' && ! in_array(self::word($t, $j), ['on', 'returning', 'where'], true)) {
+            $j++;
+        }
+        $i = $j;
+
+        return $records;
     }
 
     /** The tokens inside the parentheses that open at $i; $i moves past the closing one. */

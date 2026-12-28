@@ -93,6 +93,26 @@ abstract class FunctionPack
     {
     }
 
+    /**
+     * Whether the caller may read this row, on top of the table's select rule:
+     * for a policy the rules can't express (e.g. one that looks at another table).
+     */
+    public function canRead(AppDatabase $db, HostedAppTable $table, array $row, Caller $caller): bool
+    {
+        return true;
+    }
+
+    /**
+     * After an SQL file was imported into the app: the data changes of the
+     * app's own scripts that the import does not run (UPDATE …).
+     *
+     * @return string[] notes for the import report
+     */
+    public function afterSqlImport(AppDatabase $db): array
+    {
+        return [];
+    }
+
     // ------------------------------------------------------------------------
 
     public function has(string $name): bool

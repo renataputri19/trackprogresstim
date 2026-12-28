@@ -201,7 +201,7 @@ final class AppDatabase
 
         $rows = [];
         foreach ($source as $row) {
-            if ($query->matches($row) && $caller->passes($rule, $row)) {
+            if ($query->matches($row) && $caller->passes($rule, $row) && ($this->pack === null || $caller->system || $this->pack->canRead($this, $t, $row, $caller))) {
                 $rows[] = $row;
             }
         }

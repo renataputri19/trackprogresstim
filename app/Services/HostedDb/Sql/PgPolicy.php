@@ -11,7 +11,8 @@ namespace App\Services\HostedDb\Sql;
  *
  *   true                                         → auth (or public for TO anon/public)
  *   col = auth.uid()   /  (select auth.uid())    → owner:col
- *   role_fn() = 'x'  /  in (…)  /  = any(array[…])  → role:x,…   (role_fn reads the caller's role)
+ *   role_fn() = 'x'  /  in (…)  /  = any(array[…])  → role:x,…   (role_fn reads the caller's role;
+ *                                                     also coalesce(role_fn(), '') = 'x')
  *   exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'x')  → role:x
  *   col = (select nama from profiles where id = auth.uid())  → owner:col=nama
  *   a or b                                       → both
@@ -26,15 +27,18 @@ final class PgPolicy
      * @param array<string, array> $policies  one table's policies (PgScript::$policies[table])
      * @param string[] $roleFunctions  functions that return the caller's role, e.g. ['peran']
      * @param ?array{0: string, 1: string} $roleSource  [table, column], e.g. ['profiles', 'role']
-     * @return array{access: array<string, string[]>, notes: string[]}
+     * @return array{access: array<string, string[]>, notes: string[], unknown: array<string, string[]>}
+     *         unknown: per operation, the notes about conditions that could not be read
      */
     public static function access(array $policies, ?bool $rls, array $roleFunctions, ?array $roleSource): array
     {
         $notes = [];
+        $unknown = [];
         if ($rls !== true) {
             return [
                 'access' => array_fill_keys(self::OPS, ['auth']),
                 'notes' => $policies ? [] : ['RLS tidak aktif di file (di Supabase tabel ini terbuka untuk publik); di sini diatur "Login".'],
+                'unknown' => [],
             ];
         }
 
@@ -67,13 +71,13 @@ final class PgPolicy
                     $principals[] = $p === '__true' ? $base : $p;
                 }
                 if (! $result['complete']) {
-                    $notes[] = 'Kebijakan "' . $name . '" (' . strtoupper($op) . ') berisi syarat yang tidak dikenali: ' . PgScript::preview($expr, 16) . '. Bagian itu tidak memberi akses; cek di halaman tabel.';
+                    $unknown[$op][] = 'Kebijakan "' . $name . '" (' . strtoupper($op) . ') berisi syarat yang tidak dikenali: ' . PgScript::preview($expr, 16) . '. Bagian itu tidak memberi akses; cek di halaman tabel.';
                 }
             }
             $access[$op] = self::collapse($principals);
         }
 
-        return ['access' => $access, 'notes' => array_values(array_unique($notes))];
+        return ['access' => $access, 'notes' => array_values(array_unique($notes)), 'unknown' => $unknown];
     }
 
     /** public beats auth beats the rest; roles merged into one entry. */
@@ -182,9 +186,16 @@ final class PgPolicy
             || ($node[0] === 'cmp' && $node[1] === '=' && $node[2][0] === 'fn' && $node[2][1] === 'auth.role' && ($node[3][1] ?? null) === 'authenticated');
     }
 
-    /** role_fn(), or (select role from profiles where id = auth.uid()). */
+    /**
+     * role_fn(), or (select role from profiles where id = auth.uid()), or
+     * coalesce(either, '…'): a caller without a role then compares as '…',
+     * which no role rule matches, so it changes nothing.
+     */
     private static function isRole(array $node, array $roleFunctions, ?array $roleSource): bool
     {
+        if ($node[0] === 'fn' && $node[1] === 'coalesce' && count($node[2]) === 2 && $node[2][1][0] === 'lit') {
+            return self::isRole($node[2][0], $roleFunctions, $roleSource);
+        }
         if ($node[0] === 'fn' && ! $node[2]) {
             return in_array(preg_replace('/^public\./', '', $node[1]), $roleFunctions, true);
         }

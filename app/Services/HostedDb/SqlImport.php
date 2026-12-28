@@ -150,6 +150,19 @@ final class SqlImport
                 foreach ($access['notes'] as $note) {
                     $this->notes[] = 'Tabel "' . $name . '": ' . $note;
                 }
+                // A condition the translator can't read: the app's function pack
+                // re-implements that policy (its rule plus checks in its triggers).
+                $pack = FunctionPack::resolve($this->app->dbSetting('function_pack'));
+                $packRules = $pack?->tables()[$name]['access'] ?? [];
+                foreach ($access['unknown'] as $op => $notes) {
+                    if (array_key_exists($op, $packRules)) {
+                        $config['access'][$op] = $packRules[$op];
+                        $this->notes[] = 'Tabel "' . $name . '": aturan ' . strtoupper($op) . ' memakai aturan paket ' . $pack->label()
+                            . ' (' . HostedAppTable::describeRule($packRules[$op]) . '), karena syarat kebijakannya di SQL tidak bisa dibaca langsung.';
+                    } else {
+                        array_push($this->notes, ...array_map(fn ($note) => 'Tabel "' . $name . '": ' . $note, $notes));
+                    }
+                }
             }
             $plans[$name] = $config;
         }
@@ -293,6 +306,9 @@ final class SqlImport
             $this->app->db_settings = array_merge($this->app->db_settings ?? [], ['role_source' => implode('.', $roleSource)]);
             $this->app->save();
         }
+        // Data changes of the script that only the app's pack can make (UPDATE … is not run here).
+        $pack = FunctionPack::resolve($this->app->dbSetting('function_pack'));
+        array_push($this->notes, ...($pack?->afterSqlImport(AppDatabase::for($this->app)) ?? []));
 
         return [
             'mode' => $this->mode,

@@ -305,7 +305,7 @@ class HostedAppDatabaseTest extends TestCase
 
     public function test_simpati_triggers_follow_the_sql(): void
     {
-        $this->account($this->hosted, 'bmn@uji.test', 'Bima', 'pegawai_bmn');
+        $this->account($this->hosted, 'bmn@uji.test', 'Bima', 'pegawai_subbagian_umum');
         $admin = $this->as($this->token());
         $budi = $this->as($this->token('budi@uji.test'));
         $sari = $this->as($this->token('sari@uji.test'));
@@ -343,7 +343,7 @@ class HostedAppDatabaseTest extends TestCase
             ->assertStatus(400)->assertJsonPath('message', 'Kuantitas harus berupa angka bulat minimal 1');
         $this->api('POST', '/rest/v1/persediaan_permintaan', ['pegawai' => 'Budi', 'items' => []], $budi)->assertStatus(400)->assertJsonPath('code', '23514');
         $gone = $this->api('DELETE', '/rest/v1/persediaan_permintaan?id=eq.' . $request['id'], null, $admin + ['Prefer' => 'count=exact']);
-        $this->assertSame('*/0', $gone->headers->get('Content-Range')); // pp_hapus: pegawai_bmn only, not admin
+        $this->assertSame('*/0', $gone->headers->get('Content-Range')); // pp_hapus: pegawai_subbagian_umum only, not admin
         $this->api('PATCH', '/rest/v1/persediaan_permintaan?id=eq.' . $request['id'], ['status' => 'Selesai'], $bmn + ['Prefer' => 'return=representation'])
             ->assertJsonPath('0.riwayat.1.oleh', 'Bima');
 
@@ -369,6 +369,173 @@ class HostedAppDatabaseTest extends TestCase
         $this->assertNull(AppDatabase::for($this->hosted)->find('profiles', $budiUid));
         $this->assertNull(AppDatabase::for($this->hosted)->find('ruangan', $room)['dibuat_oleh']);
         $this->api('POST', '/auth/v1/token?grant_type=password', ['email' => 'budi@uji.test', 'password' => 'rahasia1'])->assertStatus(400);
+    }
+
+    public function test_simpati_manual_numbering(): void
+    {
+        $admin = $this->as($this->token());
+        $budi = $this->as($this->token('budi@uji.test'));
+        $take = fn (array $args, string $jenis = 'surat_keluar') => $this->api('POST', '/rest/v1/rpc/ambil_nomor', $args + [
+            'p_jenis' => $jenis, 'p_tanggal' => '2026-11-20', 'p_perihal' => 'uji', 'p_klas' => 'KA.110',
+        ], $budi);
+
+        // jaga_mode_nomor(); pengaturan rows are added and changed by admin only.
+        $this->api('POST', '/rest/v1/pengaturan', ['kunci' => 'mode_nomor', 'nilai' => 'acak'], $admin)
+            ->assertStatus(400)->assertJsonPath('message', 'Mode penomoran harus otomatis atau manual');
+        $this->api('POST', '/rest/v1/pengaturan', ['kunci' => 'mode_nomor', 'nilai' => 'manual'], $budi)->assertForbidden();
+        $this->api('POST', '/rest/v1/pengaturan', ['kunci' => 'mode_nomor', 'nilai' => 'manual'], $admin)->assertCreated();
+
+        $this->assertSame('Penomoran manual: nomor surat wajib diisi', $take([])->assertStatus(400)->json('message'));
+        $row = $take(['p_nomor' => "  B-77/ABC   2026 "])->assertOk()->json();
+        $this->assertSame(['B-77/ABC 2026', 0, '', true, 'Budi', 'Sosial'], [$row['nomor'], $row['urut'], $row['sisipan'], $row['manual'], $row['pembuat'], $row['tim']]);
+        $this->assertSame('Nomor b-77/abc 2026 sudah terpakai', $take(['p_nomor' => 'b-77/abc 2026'])->json('message'));
+        $this->assertSame('Nomor surat terlalu panjang (maksimal 120 karakter)', $take(['p_nomor' => str_repeat('9', 121)])->json('message'));
+        $this->assertSame('23503', $take(['p_nomor' => 'B-78', 'p_klas' => 'ZZ'])->assertStatus(409)->json('code'));
+
+        // perbarui_nomor_bulan() leaves a manual number as typed.
+        $fp = $take(['p_nomor' => '12/FP/2026', 'p_perihal' => 'ATK'], 'form_permintaan')->json('id');
+        $this->api('PATCH', '/rest/v1/register?id=eq.' . $fp, ['tanggal' => '2026-12-03'], $budi + ['Prefer' => 'return=representation'])
+            ->assertJsonPath('0.nomor', '12/FP/2026');
+
+        // Back to automatic: a typed number is refused, and manual numbers take no place in the sequence.
+        $this->api('PATCH', '/rest/v1/pengaturan?kunci=eq.mode_nomor', ['nilai' => 'otomatis'], $budi + ['Prefer' => 'return=representation'])->assertExactJson([]);
+        $this->api('PATCH', '/rest/v1/pengaturan?kunci=eq.mode_nomor', ['nilai' => 'otomatis'], $admin)->assertNoContent();
+        $this->assertSame('Sistem penomoran sedang otomatis. Muat ulang halaman lalu coba lagi', $take(['p_nomor' => 'B-79'])->json('message'));
+        $this->assertSame('B-001/21710/KA.110/2026', $take(['p_tanggal' => '2026-11-10'])->json('nomor'));
+        $this->assertSame('B-002/21710/KA.110/2026', $take(['p_tanggal' => '2026-11-25'])->json('nomor'));
+    }
+
+    public function test_simpati_matriks_and_perjadin_dates(): void
+    {
+        $admin = $this->as($this->token());
+        $budi = $this->as($this->token('budi@uji.test'));
+        $sari = $this->as($this->token('sari@uji.test'));
+        $rep = ['Prefer' => 'return=representation'];
+        $mk = fn (array $row, array $who) => $this->api('POST', '/rest/v1/matriks_kegiatan', $row + ['pegawai' => 'Budi', 'tim' => 'Sosial', 'jenis' => 'translok', 'kegiatan' => 'Pendataan'], $who + $rep);
+
+        // mk_trg()
+        $this->assertSame('Anda hanya boleh mencatat untuk diri sendiri.', $mk(['tanggal' => '2026-12-01', 'pegawai' => 'Sari'], $budi)->assertStatus(400)->json('message'));
+        $this->assertSame('Tim wajib dipilih.', $mk(['tanggal' => '2026-12-01', 'tim' => '  '], $budi)->json('message'));
+        $this->assertSame('Nama kegiatan wajib diisi untuk translok dan perjadin.', $mk(['tanggal' => '2026-12-01', 'kegiatan' => ' '], $budi)->json('message'));
+        $cuti = $mk(['tanggal' => '2026-12-03', 'jenis' => 'cuti', 'keterangan' => '  '], $budi)->assertCreated()->json(0);
+        $this->assertSame([null, null], [$cuti['kegiatan'], $cuti['keterangan']]);
+        $mk(['tanggal' => '2026-12-07', 'kegiatan' => ' Pendataan '], $sari)->assertCreated()->assertJsonPath('0.kegiatan', 'Pendataan'); // keuangan may record for others
+        $this->assertSame('23505', $mk(['tanggal' => '2026-12-07'], $budi)->json('code'));
+        $this->api('PATCH', '/rest/v1/matriks_kegiatan?id=eq.' . $cuti['id'], ['keterangan' => 'x'], $budi + $rep)->assertExactJson([]); // admin only
+        $this->api('PATCH', '/rest/v1/matriks_kegiatan?id=eq.' . $cuti['id'], ['pegawai' => 'Sari', 'tanggal' => '2026-12-04', 'keterangan' => 'Sakit'], $admin + $rep)
+            ->assertJsonPath('0.pegawai', 'Budi')->assertJsonPath('0.tanggal', '2026-12-03')->assertJsonPath('0.keterangan', 'Sakit');
+
+        // pd_trg(): end date, and no trip on a day of cuti/translok or over another trip.
+        $trip = fn (string $start, int $days) => $this->api('POST', '/rest/v1/perjadin', [
+            'mata_anggaran' => '2904', 'nama_kegiatan' => 'Susenas', 'tujuan' => 'Bintan', 'lama_hari' => $days, 'tgl_mulai' => $start, 'hari_uang_harian' => $days,
+        ], $budi + $rep);
+        $this->assertSame('Perjalanan dinas bentrok dengan Matriks Pegawai pada 03-12-2026 (cuti). Pegawai yang cuti atau sudah translok tidak bisa perjadin di hari yang sama.',
+            $trip('2026-12-02', 3)->assertStatus(400)->json('message'));
+        $this->assertStringContainsString('pada 07-12-2026 (translok)', $trip('2026-12-06', 2)->json('message'));
+        $ok = $trip('2026-12-10', 3)->assertCreated()->json(0);
+        $this->assertSame('2026-12-12', $ok['tgl_selesai']);
+        $this->assertSame('Pegawai ini sudah punya perjalanan dinas lain pada 10-12-2026 s.d. 12-12-2026 (tanggalnya bertumpuk).', $trip('2026-12-12', 1)->json('message'));
+        $trip('2026-12-13', 1)->assertCreated();
+
+        // Dates unchanged: no new check (a cuti recorded later doesn't block the status flow); changed: checked again.
+        $mk(['tanggal' => '2026-12-11', 'jenis' => 'cuti'], $admin)->assertCreated();
+        $this->api('PATCH', '/rest/v1/perjadin?id=eq.' . $ok['id'], ['status' => 'Selesai'], $sari + $rep)->assertOk()->assertJsonPath('0.status', 'Selesai');
+        $this->assertStringContainsString('pada 11-12-2026 (cuti)', $this->api('PATCH', '/rest/v1/perjadin?id=eq.' . $ok['id'], ['lama_hari' => 4], $sari)->json('message'));
+
+        // pk_trg(): metode and catatan are for Pegawai Keuangan only.
+        $pk = fn (array $who) => $this->api('POST', '/rest/v1/pengajuan_keuangan', [
+            'pegawai' => 'x', 'tim' => 'Sosial', 'nama_spj' => 'Honor', 'staf' => 'Staf', 'tgl_serah' => '2026-12-01', 'metode' => 'LS', 'catatan' => 'cek',
+        ], $who + $rep)->json(0);
+        $this->assertSame([null, null], [$pk($budi)['metode'], $pk($budi)['catatan']]);
+        $mine = $pk($sari);
+        $this->assertSame(['LS', 'cek'], [$mine['metode'], $mine['catatan']]);
+    }
+
+    public function test_simpati_pengaduan_and_notes(): void
+    {
+        $umumUser = $this->account($this->hosted, 'umum@uji.test', 'Umar', 'pegawai_subbagian_umum');
+        $admin = $this->as($this->token());
+        $budi = $this->as($this->token('budi@uji.test'));
+        $sari = $this->as($this->token('sari@uji.test'));
+        $umum = $this->as($this->token('umum@uji.test'));
+        $rep = ['Prefer' => 'return=representation'];
+        $budiUid = HostedAppUser::where('email', 'budi@uji.test')->value('uid');
+
+        // simpati_jaga_aduan() on insert: reporter, name and first status from the server.
+        $aduan = $this->api('POST', '/rest/v1/pengaduan_umum', ['kategori' => 'AC tidak menyala', 'lokasi' => 'Ruang Rapat', 'detail' => '', 'status' => 'Selesai', 'pelapor' => (string) Str::uuid()], $budi + $rep)
+            ->assertCreated()->json(0);
+        $this->assertSame([$budiUid, 'Budi', 'Laporan Diterima'], [$aduan['pelapor'], $aduan['nama_pelapor'], $aduan['status']]);
+        $id = $aduan['id'];
+
+        // aduan_baca: the reporter, Admin and Subbagian Umum.
+        $count = fn (array $who) => count($this->api('GET', '/rest/v1/pengaduan_umum?select=id', null, $who)->json());
+        $this->assertSame([1, 0, 1, 1], [$count($budi), $count($sari), $count($admin), $count($umum)]);
+
+        // aduan_proses + simpati_jaga_aduan(): Umum moves it on, only the reporter closes it.
+        $move = fn (string $status, array $who) => $this->api('PATCH', '/rest/v1/pengaduan_umum?id=eq.' . $id, ['status' => $status], $who + $rep);
+        $move('Sudah Ditindaklanjuti', $budi)->assertExactJson([]);
+        $move('Sudah Ditindaklanjuti', $admin)->assertExactJson([]);
+        $this->assertStringStartsWith('Tindak lanjut hanya oleh Subbagian Umum.', $move('Selesai', $umum)->assertStatus(400)->json('message'));
+        $this->assertSame($umumUser->uid, $move('Sudah Ditindaklanjuti', $umum)->assertOk()->json('0.petugas'));
+        $move('Selesai', $umum)->assertExactJson([]);
+
+        // simpati_simpan_catatan(): checks in the SQL's order; the same request id twice keeps one note.
+        $note = fn (array $args, array $who) => $this->api('POST', '/rest/v1/rpc/simpati_simpan_catatan', $args + ['p_pengaduan_id' => $id, 'p_isi' => ' Teknisi datang besok ', 'p_permintaan' => '6f1c0a44-8a32-4c43-9d5f-2a3b5c1d7e90'], $who);
+        $this->assertSame(['42501', 'Akun tidak berhak menulis catatan.'], [$note([], $budi)->assertForbidden()->json('code'), $note([], $budi)->json('message')]);
+        $this->assertSame('22023', $note(['p_isi' => "  \n "], $umum)->assertStatus(400)->json('code'));
+        $this->assertSame('22023', $note(['p_isi' => str_repeat('a', 1501)], $umum)->json('code'));
+        $this->assertSame('22P02', $note(['p_permintaan' => 'bukan-uuid'], $umum)->assertStatus(400)->json('code'));
+        $this->assertSame('Pengaduan tidak ditemukan.', $note(['p_pengaduan_id' => (string) Str::uuid()], $umum)->assertStatus(500)->json('message'));
+        $note([], $umum)->assertOk()->assertExactJson(['6f1c0a44-8a32-4c43-9d5f-2a3b5c1d7e90']);
+        $note([], $umum)->assertOk()->assertExactJson(['6f1c0a44-8a32-4c43-9d5f-2a3b5c1d7e90']);
+        $this->assertSame('23505', $note(['p_isi' => 'lain'], $umum)->assertStatus(409)->json('code'));
+        $this->api('POST', '/rest/v1/catatan_pengaduan', ['pengaduan_id' => $id, 'isi' => 'x'], $budi)->assertForbidden();
+
+        // catatan_baca: the reporter sees it, with the writer's identity from the server.
+        $notes = fn (array $who) => $this->api('GET', '/rest/v1/catatan_pengaduan?select=nama_penulis,peran_penulis,isi&pengaduan_id=eq.' . $id, null, $who)->json();
+        $this->assertSame([['nama_penulis' => 'Umar', 'peran_penulis' => 'pegawai_subbagian_umum', 'isi' => 'Teknisi datang besok']], $notes($budi));
+        $this->assertSame([[], 1, 1], [$notes($sari), count($notes($admin)), count($notes($umum))]);
+
+        $this->assertSame($umumUser->uid, $move('Selesai', $budi)->assertOk()->json('0.petugas'));
+        $move('Laporan Diterima', $budi)->assertExactJson([]);
+        $this->api('DELETE', '/rest/v1/pengaduan_umum?id=eq.' . $id, null, $admin + ['Prefer' => 'count=exact'])->assertHeader('Content-Range', '*/0');
+    }
+
+    public function test_sql_import_of_the_december_simpati_script(): void
+    {
+        $old = $this->account($this->hosted, 'bmn@uji.test', 'Bima', 'pegawai_bmn');
+        $sql = <<<'SQL'
+create or replace function peran() returns text language sql stable security definer set search_path=public as
+$$ select role from profiles where id = auth.uid() $$;
+create table if not exists public.simpati_tarif(urut integer primary key, pasal text not null unique, bps integer not null);
+alter table public.simpati_tarif enable row level security;
+create policy simpati_tarif_baca on public.simpati_tarif for select to authenticated using (public.peran() = 'pegawai_keuangan');
+insert into public.simpati_tarif (urut, pasal, bps)
+select * from jsonb_populate_recordset(null::public.simpati_tarif, $j$[{"urut":1,"pasal":"PPh 21","bps":500},{"urut":2,"pasal":"PPh 23"}]$j$::jsonb)
+on conflict do nothing;
+create table if not exists public.pengaduan_umum(id uuid primary key default gen_random_uuid(), pelapor uuid not null default auth.uid(), status text not null default 'Laporan Diterima');
+alter table public.pengaduan_umum enable row level security;
+create policy aduan_kirim on public.pengaduan_umum for insert to authenticated with check(pelapor=auth.uid() and status='Laporan Diterima');
+alter table pengaturan enable row level security;
+create policy baca on pengaturan for select to authenticated using (true);
+create policy pengaturan_tambah on pengaturan for insert to authenticated with check (coalesce(peran(), '') = 'admin');
+create policy persediaan_ubah on persediaan_permintaan for update to authenticated using (peran() = 'pegawai_subbagian_umum');
+update public.profiles set role='pegawai_subbagian_umum' where role='pegawai_bmn';
+SQL;
+        $report = \App\Services\HostedDb\SqlImport::run($this->hosted->fresh(), $sql, 'upgrade', $this->it);
+
+        $tables = fn (string $name) => HostedAppTable::where('hosted_app_id', $this->hosted->id)->where('name', $name)->sole();
+        $this->assertSame([['urut' => 1, 'pasal' => 'PPh 21', 'bps' => 500], ['urut' => 2, 'pasal' => 'PPh 23', 'bps' => null]],
+            array_values(AppDatabase::for($this->hosted->fresh())->rows('simpati_tarif')));
+        $this->assertSame(['role:pegawai_keuangan'], $tables('simpati_tarif')->rule('select'));
+        $this->assertSame(['role:admin'], $tables('pengaturan')->rule('insert'));
+        $this->assertSame(['owner:pelapor'], $tables('pengaduan_umum')->rule('insert')); // the pack's rule for a condition RENTAK can't read
+        $this->assertTrue(collect($report['notes'])->contains(fn ($n) => str_contains($n, 'pengaduan_umum') && str_contains($n, 'memakai aturan paket')));
+
+        // The script's role UPDATE, done by the pack.
+        $this->assertSame('pegawai_subbagian_umum', AppDatabase::for($this->hosted->fresh())->find('profiles', $old->uid)['role']);
+        $this->assertSame('pegawai_subbagian_umum', $old->fresh()->role);
+        $this->assertTrue(collect($report['notes'])->contains(fn ($n) => str_contains($n, '"pegawai_bmn" diubah menjadi "pegawai_subbagian_umum"')));
     }
 
     // ---- Importing a PostgreSQL file (step 5) ------------------------------------------
@@ -758,7 +925,7 @@ SQL;
         $this->assertTrue($app->db_enabled);
         $this->assertSame('profiles.role', $app->dbSetting('role_source'));
         $this->assertSame('jenis,tahun', $app->dbTables()->where('name', 'nomor_counter')->value('primary_key'));
-        $this->assertSame(19, $app->dbTables()->count());
+        $this->assertSame(25, $app->dbTables()->count());
     }
 
     public function test_updating_the_app_keeps_data_and_saves_a_copy_first(): void
