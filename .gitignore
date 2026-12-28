@@ -33,7 +33,17 @@ Homestead.yaml
 !database/seed/init.sql
 !database/seed/init.sql.gz
 
+# ---- Files handed over by app owners (staff data, account hashes) ----
+# Their zips, HTML and Supabase exports are uploaded through Kelola Aplikasi,
+# never committed. Root folder only.
+/*.zip
+/SIMPATI-2171-APPS/
+/index-SIMPATI-*.html
+/supabase*.json
+/Supabase Snippet*.csv
+
 # ---- Logs & misc ----
+*.stackdump
 npm-debug.log
 yarn-error.log
 *.log
