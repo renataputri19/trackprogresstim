@@ -175,6 +175,35 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/omega/teams', [App\Http\Controllers\OmegaController::class, 'resetTeams'])
         ->name('omega.teams.reset');
 
+    // SELARAS — angka kredit Statistisi & Pranata Komputer.
+    // Hak akses diatur di config/selaras.php: pengelola (CRUD), Kepala (lihat saja), pegawai (data sendiri).
+    // DITAHAN: belum dibuka. Untuk mengaktifkan, hapus komentar blok ini, tile SELARAS di
+    // new-homepage/dashboard.blade.php, entri SELARAS di DocumentationController & TutorialController,
+    // dan markTestSkipped di tests/Feature/SelarasTestCase.php.
+    /*
+    Route::prefix('selaras')->name('selaras.')->group(function () {
+        Route::get('/', [App\Http\Controllers\SelarasController::class, 'index'])->name('index');
+        Route::get('/monitoring', [App\Http\Controllers\SelarasController::class, 'monitoring'])->name('monitoring');
+        Route::get('/panduan', [App\Http\Controllers\SelarasController::class, 'panduan'])->name('panduan');
+
+        Route::get('/pegawai', [App\Http\Controllers\SelarasController::class, 'pegawai'])->name('pegawai');
+        Route::get('/pegawai/tambah', [App\Http\Controllers\SelarasPegawaiController::class, 'create'])->name('pegawai.create');
+        Route::post('/pegawai', [App\Http\Controllers\SelarasPegawaiController::class, 'store'])->name('pegawai.store');
+        Route::post('/pegawai/impor', [App\Http\Controllers\SelarasPegawaiController::class, 'import'])->name('pegawai.import');
+        Route::get('/pegawai/{pegawai}', [App\Http\Controllers\SelarasController::class, 'show'])->whereNumber('pegawai')->name('pegawai.show');
+        Route::get('/pegawai/{pegawai}/ubah', [App\Http\Controllers\SelarasPegawaiController::class, 'edit'])->whereNumber('pegawai')->name('pegawai.edit');
+        Route::put('/pegawai/{pegawai}', [App\Http\Controllers\SelarasPegawaiController::class, 'update'])->whereNumber('pegawai')->name('pegawai.update');
+        Route::patch('/pegawai/{pegawai}/ak', [App\Http\Controllers\SelarasPegawaiController::class, 'updateAk'])->whereNumber('pegawai')->name('pegawai.ak');
+        Route::delete('/pegawai/{pegawai}', [App\Http\Controllers\SelarasPegawaiController::class, 'destroy'])->whereNumber('pegawai')->name('pegawai.destroy');
+
+        Route::get('/pak', [App\Http\Controllers\SelarasPakController::class, 'index'])->name('pak');
+        Route::post('/pak', [App\Http\Controllers\SelarasPakController::class, 'store'])->name('pak.store');
+        Route::get('/pak/ak-lama/{pegawai}', [App\Http\Controllers\SelarasPakController::class, 'akLama'])->whereNumber('pegawai')->name('pak.ak-lama');
+        Route::get('/pak/{pak}/cetak', [App\Http\Controllers\SelarasPakController::class, 'cetak'])->whereNumber('pak')->name('pak.cetak');
+        Route::delete('/pak/{pak}', [App\Http\Controllers\SelarasPakController::class, 'destroy'])->whereNumber('pak')->name('pak.destroy');
+    });
+    */
+
     // Add User (IT staff only) - creating accounts from the welcome dashboard.
     // The it_staff middleware is the real authorization gate; the UI is only hidden.
     Route::post('/users', [App\Http\Controllers\UserManagementController::class, 'store'])

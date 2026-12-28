@@ -49,6 +49,21 @@ class DocumentationController extends Controller
                 ],
                 'note' => 'Satu periode penilaian berlangsung setiap triwulan. Pastikan memberikan suara sebelum periode ditutup.',
             ],
+            /* SELARAS — DITAHAN, belum dibuka (lihat routes/web.php).
+            [
+                'id' => 'selaras',
+                'icon' => 'chart',
+                'title' => 'SELARAS — Angka Kredit',
+                'intro' => 'SELARAS memantau angka kredit Statistisi dan Pranata Komputer: capaian saat ini, kekurangannya, dan perkiraan kapan bisa naik pangkat atau jenjang.',
+                'steps' => [
+                    'Buka SELARAS dari Dashboard. Anda langsung melihat angka kredit Anda sendiri.',
+                    'Periksa kartu Kenaikan pangkat dan Kenaikan jenjang untuk melihat syarat yang belum terpenuhi.',
+                    'Coba Simulasi mandiri untuk melihat pengaruh predikat SKP terhadap perkiraan waktunya.',
+                    'Aturan yang dipakai dapat dibaca di menu Regulasi & panduan.',
+                ],
+                'note' => 'Data diisi Subbagian Umum. Bila angka kredit Anda tidak sesuai atau akun belum terhubung, hubungi Subbagian Umum.',
+            ],
+            */
             [
                 'id' => 'haloip',
                 'icon' => 'ticket',

@@ -70,6 +70,20 @@ class TutorialController extends Controller
                     'Pastikan mengirim suara sebelum periode ditutup.',
                 ],
             ],
+            /* SELARAS — DITAHAN, belum dibuka (lihat routes/web.php).
+            [
+                'title' => 'Melihat Angka Kredit di SELARAS',
+                'category' => 'Aplikasi',
+                'icon' => 'chart',
+                'duration' => '2 menit',
+                'desc' => 'Memantau angka kredit dan perkiraan kenaikan pangkat atau jenjang.',
+                'steps' => [
+                    'Buka SELARAS dari Dashboard.',
+                    'Lihat angka kredit saat ini dan kekurangan menuju target.',
+                    'Ganti predikat di Simulasi mandiri untuk membandingkan perkiraan waktunya.',
+                ],
+            ],
+            */
             [
                 'title' => 'Membuat Tiket Halo IP',
                 'category' => 'Aplikasi',
