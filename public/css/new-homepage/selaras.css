@@ -108,10 +108,13 @@ html.dark .sl-mini:hover { color:var(--brand-300) !important; }
 @media (max-width:1199px) {
   .sl-scroll:has(> .is-kartu) { overflow-x:visible; }
   .is-kartu, .is-kartu tr, .is-kartu td { display:block; }
-  .is-kartu tbody { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr)); gap:1px; background:var(--border); border-top:1px solid var(--border); }
+  .is-kartu tbody { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr)); gap:1.25rem; padding:1.25rem 1.5rem 1.5rem; background:var(--surface-muted); border-top:1px solid var(--border); }
+  .sl-scroll:not(:last-child) > .is-kartu tbody { border-bottom:1px solid var(--border); }
+  .is-kartu tbody:not(:has(> tr:not([hidden]))) { display:none; }
   .is-kartu tr[hidden] { display:none; }
   .is-kartu thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-  .is-kartu tr { padding:1rem 1.25rem; background:var(--surface); }
+  .is-kartu tr { display:flex; flex-direction:column; padding:1.1rem 1.25rem; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-sm); }
+  .sl-table.is-kartu tbody tr:hover { background:var(--bg-elevated); border-color:var(--border-strong); }
   .is-kartu td, .is-kartu td:first-child, .is-kartu td:last-child { padding:.3rem 0; border:0; }
   .is-kartu td[data-label] { display:grid; grid-template-columns:7.5rem minmax(0,1fr); gap:0 .75rem; }
   .is-kartu td[data-label]::before { content:attr(data-label); grid-row:1 / span 3; color:var(--text-muted); }
@@ -120,7 +123,11 @@ html.dark .sl-mini:hover { color:var(--brand-300) !important; }
   .is-kartu td[data-label] > br { display:none; }
   .is-kartu .num { text-align:left; white-space:normal; }
   .is-kartu .sl-pill { white-space:normal; }
-  .is-kartu .sl-row-actions { justify-content:flex-start; padding-top:.35rem; }
+  .is-kartu td:first-child:not([data-label]) { padding:0 0 .8rem; margin-bottom:.5rem; border-bottom:1px solid var(--border); }
+  .is-kartu .sl-person { font-size:.95rem; line-height:1.35; }
+  .is-kartu td:has(> .sl-row-actions) { margin-top:auto; padding-top:.9rem; }
+  .is-kartu .sl-row-actions > * { flex:1 1 0; }
+  .is-kartu .sl-row-actions .sl-mini { width:100%; justify-content:center; padding-block:.65rem; }
 }
 @media (max-width:767px) {
   .sl-filters { padding:1rem 1.25rem; }
@@ -129,6 +136,8 @@ html.dark .sl-mini:hover { color:var(--brand-300) !important; }
 @media (max-width:479px) {
   .sl-card { padding-inline:1.1rem; }
   .sl-flush { padding:0; }
+  .is-kartu tbody { gap:.9rem; padding:.9rem; }
+  .is-kartu tr { padding:1rem; }
   .sl-xlabels { font-size:.7rem; }
   .sl-xlabels span { min-width:0; display:flex; align-items:center; justify-content:flex-end; writing-mode:vertical-rl; transform:rotate(180deg); }
 }
