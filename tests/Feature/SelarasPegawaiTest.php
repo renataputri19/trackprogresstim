@@ -146,6 +146,22 @@ class SelarasPegawaiTest extends SelarasTestCase
     public function test_import_refuses_other_files(): void
     {
         $this->impor([], ['Kolom A', 'Kolom B'])->assertSessionHasErrors('berkas');
+        // A zip that only looks like Excel: the message names the cause.
+        $rusak = tempnam(sys_get_temp_dir(), 'selaras');
+        $zip = new \ZipArchive();
+        $zip->open($rusak, \ZipArchive::OVERWRITE);
+        $zip->addFromString('[Content_Types].xml', '<Types/>');
+        $zip->addFromString('xl/workbook.xml', '<rusak');
+        $zip->close();
+        try {
+            app(\App\Services\Selaras\ImporPegawai::class)->jalankan($rusak, $this->ema);
+            $this->fail('A damaged file was accepted.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertStringContainsString('Penyebab: ', $e->getMessage());
+            $this->assertStringNotContainsString($rusak, $e->getMessage());
+        } finally {
+            @unlink($rusak);
+        }
         $this->actingAs($this->ema)->post(route('selaras.pegawai.import'), ['berkas' => UploadedFile::fake()->create('data.pdf', 10, 'application/pdf')])->assertSessionHasErrors('berkas');
         $this->assertDatabaseCount('selaras_pegawai', 0);
     }

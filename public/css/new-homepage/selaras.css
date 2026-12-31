@@ -29,11 +29,17 @@ html.dark .sl a:not(.rk-btn):not(.sl-tab):not(.sl-person) { color:var(--brand-30
 .sl-head h1 { margin-top:.5rem; font-size:clamp(1.5rem,3vw,2rem); font-weight:800; }
 .sl-head p { margin-top:.35rem; font-size:.9rem; color:var(--text-muted); max-width:44rem; }
 .sl-actions { display:flex; flex-wrap:wrap; gap:.6rem; }
-.sl-tabs { display:flex; gap:.25rem; margin:1.5rem 0; border-bottom:1px solid var(--border); overflow-x:auto; }
+.sl-tabs { display:flex; gap:.25rem; margin:1.5rem 0; border-bottom:1px solid var(--border); }
 .sl-tab { display:inline-flex; align-items:center; gap:.45rem; padding:.7rem .9rem; font-size:.875rem; font-weight:500; white-space:nowrap; color:var(--text-muted); text-decoration:none; border-bottom:2px solid transparent; margin-bottom:-1px; }
 .sl-tab:hover { color:var(--brand-700); }
 .sl-tab.is-active { color:var(--brand-700); font-weight:600; border-color:var(--brand-600); }
 html.dark .sl-tab:hover, html.dark .sl-tab.is-active { color:var(--brand-300); }
+/* Too narrow for one row: wrap into chips, so every menu stays visible without scrolling. */
+@media (max-width:767px) {
+  .sl-tabs { flex-wrap:wrap; gap:.45rem; margin:1.25rem 0; border-bottom:0; }
+  .sl-tab { margin:0; padding:.55rem .85rem; border:1px solid var(--border-strong); border-radius:var(--radius-sm); background:var(--surface); }
+  .sl-tab.is-active { border-color:var(--brand-600); background:color-mix(in srgb, var(--brand-500) 12%, var(--surface)); }
+}
 
 /* Layout */
 .sl-grid { display:grid; gap:1.25rem; }
@@ -98,6 +104,34 @@ html.dark .sl-mini:hover { color:var(--brand-300) !important; }
 .sl-mini.is-danger:hover, .sl-danger:hover { color:#dc2626 !important; border-color:#f87171 !important; }
 .sl-empty { padding:2.5rem 1.5rem; text-align:center; color:var(--text-muted); font-size:.9rem; }
 
+/* Phones and tablets: each row becomes a card instead of a wide table to scroll sideways. */
+@media (max-width:1199px) {
+  .sl-scroll:has(> .is-kartu) { overflow-x:visible; }
+  .is-kartu, .is-kartu tr, .is-kartu td { display:block; }
+  .is-kartu tbody { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr)); gap:1px; background:var(--border); border-top:1px solid var(--border); }
+  .is-kartu tr[hidden] { display:none; }
+  .is-kartu thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .is-kartu tr { padding:1rem 1.25rem; background:var(--surface); }
+  .is-kartu td, .is-kartu td:first-child, .is-kartu td:last-child { padding:.3rem 0; border:0; }
+  .is-kartu td[data-label] { display:grid; grid-template-columns:7.5rem minmax(0,1fr); gap:0 .75rem; }
+  .is-kartu td[data-label]::before { content:attr(data-label); grid-row:1 / span 3; color:var(--text-muted); }
+  .is-kartu td[data-label] > * { grid-column:2; justify-self:start; }
+  .is-kartu td[data-label] > .sl-progress { justify-self:stretch; min-width:0; grid-template-columns:minmax(40px,1fr) 2.8rem; }
+  .is-kartu td[data-label] > br { display:none; }
+  .is-kartu .num { text-align:left; white-space:normal; }
+  .is-kartu .sl-pill { white-space:normal; }
+  .is-kartu .sl-row-actions { justify-content:flex-start; padding-top:.35rem; }
+}
+@media (max-width:767px) {
+  .sl-filters { padding:1rem 1.25rem; }
+  .sl-filters .rk-input, .sl-filters input.rk-input { flex:1 1 100%; width:100%; }
+}
+@media (max-width:479px) {
+  .sl-card { padding-inline:1.1rem; }
+  .sl-flush { padding:0; }
+  .sl-xlabels { font-size:.7rem; }
+  .sl-xlabels span { min-width:0; display:flex; align-items:center; justify-content:flex-end; writing-mode:vertical-rl; transform:rotate(180deg); }
+}
 /* Horizontal bars (count per jenjang) */
 .sl-hbars { display:grid; gap:.7rem; font-size:.84rem; }
 .sl-hbars > div { display:grid; grid-template-columns:minmax(9rem,12.5rem) 1fr 1.6rem; gap:.75rem; align-items:center; }

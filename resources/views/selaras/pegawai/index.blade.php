@@ -41,7 +41,7 @@
         <select class="rk-input" id="f-jenjang" aria-label="Jenjang"><option value="">Semua jenjang</option>@foreach(array_keys(config('selaras.jenjang')) as $j)@if($pegawai->contains('jenjang', $j))<option>{{ $j }}</option>@endif @endforeach</select>
     </div>
     <div class="sl-scroll">
-        <table class="sl-table">
+        <table class="sl-table is-kartu">
             <thead><tr><th>Pegawai</th><th>Jabatan</th><th>Gol.</th><th class="num">AK</th><th>Menuju jenjang</th><th>Perkiraan jenjang</th><th>Perkiraan pangkat</th>@if($kelola)<th><span class="sr-only">Aksi</span></th>@endif</tr></thead>
             <tbody id="daftar">
             @foreach($pegawai as $p)
@@ -49,12 +49,12 @@
                 <tr data-cari="{{ mb_strtolower($p->nama.' '.$p->nip) }}" data-jabatan="{{ $p->jabatan }}" data-jenjang="{{ $p->jenjang }}">
                     <td><a class="sl-person" href="{{ route('selaras.pegawai.show', $p) }}">{{ $p->nama }}</a><span class="muted">{{ $p->nip }}</span>
                         @if($kelola && ! $p->user_id)<br><span class="muted">Belum terhubung ke akun RENTAK</span>@endif</td>
-                    <td>{{ $p->jabatan }}<br><span class="muted">{{ $p->jenjang }}</span></td>
-                    <td>{{ $p->golongan }}</td>
-                    <td class="num"><strong>{{ Format::ak($c->ak) }}</strong></td>
-                    <td><div class="sl-progress">@include('selaras._bar', ['persen' => $c->persenJenjang(), 'nama' => 'Progres jenjang '.$p->nama])<b>{{ $c->persenJenjang() }}%</b></div><span class="muted">dari {{ Format::ak($p->target_jenjang) }}</span></td>
-                    <td>@if($k = $c->perkiraanJenjang()){{ Format::bulanTahun($k) }}@else @include('selaras._pill', ['status' => $c->statusJenjang(), 'jenjang' => true])@endif</td>
-                    <td>@if(in_array($c->statusPangkat(), ['hampir', 'berproses', 'menunggu']) && $k = $c->perkiraanPangkat()){{ Format::bulanTahun($k) }}@else @include('selaras._pill', ['status' => $c->statusPangkat(), 'jenjang' => false])@endif</td>
+                    <td data-label="Jabatan">{{ $p->jabatan }}<br><span class="muted">{{ $p->jenjang }}</span></td>
+                    <td data-label="Golongan">{{ $p->golongan }}</td>
+                    <td class="num" data-label="Angka kredit"><strong>{{ Format::ak($c->ak) }}</strong></td>
+                    <td data-label="Menuju jenjang"><div class="sl-progress">@include('selaras._bar', ['persen' => $c->persenJenjang(), 'nama' => 'Progres jenjang '.$p->nama])<b>{{ $c->persenJenjang() }}%</b></div><span class="muted">dari {{ Format::ak($p->target_jenjang) }}</span></td>
+                    <td data-label="Perkiraan jenjang">@if($k = $c->perkiraanJenjang()){{ Format::bulanTahun($k) }}@else @include('selaras._pill', ['status' => $c->statusJenjang(), 'jenjang' => true])@endif</td>
+                    <td data-label="Perkiraan pangkat">@if(in_array($c->statusPangkat(), ['hampir', 'berproses', 'menunggu']) && $k = $c->perkiraanPangkat()){{ Format::bulanTahun($k) }}@else @include('selaras._pill', ['status' => $c->statusPangkat(), 'jenjang' => false])@endif</td>
                     @if($kelola)
                     <td><div class="sl-row-actions">
                         <button type="button" class="sl-mini" data-ak="{{ route('selaras.pegawai.ak', $p) }}" data-nama="{{ $p->nama }}" data-nilai="{{ $p->angka_kredit }}" data-per="{{ $p->ak_per->format('Y-m') }}">Ubah AK</button>

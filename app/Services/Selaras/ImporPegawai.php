@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
-use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
@@ -46,9 +46,14 @@ class ImporPegawai
     public function jalankan(string $berkas, User $oleh): array
     {
         try {
-            $sheet = IOFactory::load($berkas)->getSheet(0);
+            // Values only: styles, themes and drawings are not needed and can only fail.
+            $sheet = (new Xlsx())->setReadDataOnly(true)->load($berkas)->getSheet(0);
         } catch (\Throwable $e) {
-            throw ValidationException::withMessages(['berkas' => 'Berkas tidak dapat dibaca. Pastikan berupa Excel (.xlsx).']);
+            report($e);
+            // Only the manager sees this; without the cause nobody can tell a
+            // damaged file from a server problem.
+            $sebab = str_replace($berkas, 'berkas', $e->getMessage());
+            throw ValidationException::withMessages(['berkas' => 'Berkas tidak dapat dibaca. Pastikan berupa Excel (.xlsx). Penyebab: '.mb_strimwidth($sebab, 0, 200, '…')]);
         }
 
         [$kolom, $akPer] = $this->judul($sheet);

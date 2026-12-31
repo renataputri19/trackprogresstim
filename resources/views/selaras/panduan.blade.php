@@ -8,15 +8,15 @@
     <div class="sl-stack">
         <section class="sl-card sl-flush">
             <div class="sl-card-head"><div><h2>Kebutuhan angka kredit</h2><p class="sl-sub">Angka kumulatif dalam satu jenjang</p></div></div>
-            <div class="sl-scroll"><table class="sl-table">
+            <div class="sl-scroll"><table class="sl-table is-kartu">
                 <thead><tr><th>Jenjang</th><th class="num">AK per tahun (Baik)</th><th>Naik pangkat dari</th><th>Naik jenjang</th></tr></thead>
                 <tbody>
                 @foreach(config('selaras.jenjang') as $nama => $a)
                     <tr>
                         <td><strong>{{ $nama }}</strong></td>
-                        <td class="num">{{ Format::ak($a['koefisien']) }}</td>
-                        <td>{{ collect($a['golongan'])->filter()->map(fn ($t, $g) => $g.': '.Format::ak($t))->implode(', ') }}</td>
-                        <td>{{ $a['berikut'] ? Format::ak($a['target']).' ke '.$a['berikut'] : 'Jenjang puncak' }}</td>
+                        <td class="num" data-label="AK per tahun (Baik)"><span>{{ Format::ak($a['koefisien']) }}</span></td>
+                        <td data-label="Naik pangkat dari"><span>{{ collect($a['golongan'])->filter()->map(fn ($t, $g) => $g.': '.Format::ak($t))->implode(', ') }}</span></td>
+                        <td data-label="Naik jenjang"><span>{{ $a['berikut'] ? Format::ak($a['target']).' ke '.$a['berikut'] : 'Jenjang puncak' }}</span></td>
                     </tr>
                 @endforeach
                 </tbody>

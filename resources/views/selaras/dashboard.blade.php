@@ -86,17 +86,17 @@
             <p class="sl-empty">Belum ada pegawai yang mencapai {{ config('selaras.ambang_hampir') }}% target.</p>
         @else
         <div class="sl-scroll">
-            <table class="sl-table">
+            <table class="sl-table is-kartu">
                 <thead><tr><th>Pegawai</th><th class="num">AK</th><th>Menuju jenjang</th><th>Status jenjang</th><th>Status pangkat</th></tr></thead>
                 <tbody>
                 @foreach($prioritas as $p)
                     @php($c = $p->capaian())
                     <tr>
                         <td><a class="sl-person" href="{{ route('selaras.pegawai.show', $p) }}">{{ $p->nama }}</a><span class="muted">{{ $p->namaJabatan() }}, {{ $p->golongan }}</span></td>
-                        <td class="num">{{ Format::ak($c->ak) }}</td>
-                        <td><div class="sl-progress">@include('selaras._bar', ['persen' => $c->persenJenjang(), 'nama' => 'Progres jenjang '.$p->nama])<b>{{ $c->persenJenjang() }}%</b></div></td>
-                        <td>@include('selaras._pill', ['status' => $c->statusJenjang(), 'jenjang' => true])</td>
-                        <td>@include('selaras._pill', ['status' => $c->statusPangkat(), 'jenjang' => false])</td>
+                        <td class="num" data-label="Angka kredit">{{ Format::ak($c->ak) }}</td>
+                        <td data-label="Menuju jenjang"><div class="sl-progress">@include('selaras._bar', ['persen' => $c->persenJenjang(), 'nama' => 'Progres jenjang '.$p->nama])<b>{{ $c->persenJenjang() }}%</b></div></td>
+                        <td data-label="Status jenjang">@include('selaras._pill', ['status' => $c->statusJenjang(), 'jenjang' => true])</td>
+                        <td data-label="Status pangkat">@include('selaras._pill', ['status' => $c->statusPangkat(), 'jenjang' => false])</td>
                     </tr>
                 @endforeach
                 </tbody>
