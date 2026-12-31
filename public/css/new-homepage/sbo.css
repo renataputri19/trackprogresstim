@@ -23,7 +23,12 @@ html.dark .sbo {
     margin: -0.5rem -0.75rem 1.25rem; padding: 0.75rem;
     background: var(--surface); border-bottom: 1px solid var(--border);
 }
-.sbo-steps { display: flex; gap: 0.35rem; }
+.sbo-steps { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.sbo-progress .omega-wizard-progress { flex: 0 1 17rem; min-width: 0; }
+.sbo-progress .omega-progress-track { flex: 1 1 0; width: auto; min-width: 0; }
+.sbo-saved { flex-basis: 100%; font-size: 0.8rem; color: var(--text-muted); }
+.sbo-saved button { padding: 0; font-weight: 600; color: var(--brand-700); background: none; border: 0; text-decoration: underline; }
+html.dark .sbo-saved button { color: var(--brand-300); }
 .sbo-steps li { padding: 0.3rem 0.65rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
 .sbo-steps .is-done { color: var(--brand-700); }
 .sbo-steps .is-current { color: #fff; background: var(--brand-700); }
@@ -63,6 +68,11 @@ html.dark .sbo-q-no { color: var(--brand-300); }
 .sbo-warn { margin-top: 0.5rem; font-size: 0.9rem; font-weight: 600; color: #b45309; }
 html.dark .sbo-warn { color: #fcd34d; }
 @media (max-width: 639px) {
+    .sbo .omega-wizard { padding: 1.25rem 1rem 1.5rem; }
+    .sbo-progress { margin-inline: -0.5rem; padding: 0.6rem 0.5rem; }
+    .sbo-progress .omega-wizard-progress { flex-basis: 100%; }
+    .sbo-q-no { flex-basis: 2.1rem; }
+    .sbo-q-text { gap: 0.5rem; }
     .sbo-identity > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .sbo-opt { justify-content: center; }
     .sbo-opt-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -122,6 +132,10 @@ html.dark .sbo .s3, html.dark .sbo .s4 { color: var(--s-ink-light); }
     position: fixed; z-index: 60; padding: 0.6rem 0.8rem; border-radius: 10px; pointer-events: none;
     white-space: pre-line; font-size: 0.8rem; line-height: 1.55;
     color: var(--text-strong); background: var(--bg-elevated); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg);
+}
+@media (max-width: 639px) {
+    .sbo .omega-toolbar .omega-field { flex: 1 1 100%; width: 100%; min-width: 0; }
+    .sbo-seg.is-narrow { font-size: 0; }
 }
 @media (max-width: 899px) {
     .sbo-block { grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; }

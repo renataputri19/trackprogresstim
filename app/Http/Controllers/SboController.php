@@ -32,6 +32,8 @@ class SboController extends Controller
             'teams' => $employee ? $this->survey->teamsFor($employee) : [],
             'hasFilled' => $employee && $this->survey->hasFilled($employee),
             'isClosed' => $this->survey->isClosed(),
+            // Unsent answers are kept in the browser under this key, never on the server.
+            'draftKey' => 'sbo-draft-' . $this->survey->edition() . '-' . $user->id,
             'blocks' => $this->survey->blocks(),
             'totalQuestions' => count($this->survey->codes()),
             'canViewResults' => $this->canViewResults($user),

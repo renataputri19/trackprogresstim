@@ -97,6 +97,17 @@ class SboSurveyTest extends TestCase
             ->assertDontSee('sbo-form', false)->assertDontSee('Rata-rata')->assertDontSee(route('sbo.results'));
     }
 
+    public function test_unsent_answers_are_kept_per_account_in_the_browser_only(): void
+    {
+        $user = $this->account('Hardoni');
+        $key = 'sbo-draft-2026-' . $user->id;
+        $this->actingAs($user)->get(route('sbo.index'))->assertSee($key)->assertSee('localStorage.setItem(DRAFT', false);
+
+        // Once sent, the copy in the browser is removed.
+        $this->fill('Hardoni');
+        $this->get(route('sbo.index'))->assertSee("localStorage.removeItem(\"$key\")", false)->assertDontSee('localStorage.setItem(DRAFT', false);
+    }
+
     public function test_answers_cannot_be_linked_to_a_person(): void
     {
         $this->fill('Hardoni');

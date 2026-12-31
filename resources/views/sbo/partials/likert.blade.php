@@ -10,7 +10,7 @@
     <i class="sbo-bar-mid" style="left:{{ round($leftSpan / $total * 100, 3) }}%"></i>
     @foreach ($p as $score => $percent)
         @if ($percent > 0)
-            <span class="sbo-seg s{{ $score }}" style="left:{{ round($x / $total * 100, 3) }}%;width:{{ round($percent / $total * 100, 3) }}%">@if (($labels ?? false) && $percent >= 9){{ number_format($percent, 0) }}%@endif</span>
+            <span class="sbo-seg s{{ $score }} {{ $percent < 22 ? 'is-narrow' : '' }}" style="left:{{ round($x / $total * 100, 3) }}%;width:{{ round($percent / $total * 100, 3) }}%">@if (($labels ?? false) && $percent >= 9){{ number_format($percent, 0) }}%@endif</span>
         @endif
         @php $x += $percent; @endphp
     @endforeach

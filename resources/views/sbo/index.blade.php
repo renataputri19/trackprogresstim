@@ -78,6 +78,7 @@
                                 <div class="omega-progress-track"><div class="omega-progress-fill" id="sbo-bar"></div></div>
                                 <span class="omega-progress-label"><b id="sbo-answered">0</b> / {{ $totalQuestions }} terjawab</span>
                             </div>
+                            <p class="sbo-saved" id="sbo-saved" role="status" hidden><span></span> <button type="button" id="sbo-clear">Kosongkan isian</button></p>
                         </div>
 
                         {{-- Blok I: identity, taken from the account --}}
@@ -100,7 +101,7 @@
                             </div>
                             <p class="sbo-privacy">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                                <span>Identitas dipakai untuk mencatat siapa yang sudah mengisi dan tidak disimpan bersama jawaban. Karena itu, jawaban tidak bisa dilihat atau diubah lagi setelah dikirim.</span>
+                                <span>Identitas dipakai untuk mencatat siapa yang sudah mengisi dan tidak disimpan bersama jawaban. Karena itu, jawaban tidak bisa dilihat atau diubah lagi setelah dikirim. Isian yang belum dikirim tersimpan otomatis di browser ini saja, jadi lanjutkan di perangkat yang sama.</span>
                             </p>
                         </div>
 
@@ -156,7 +157,10 @@
 @endsection
 
 @section('scripts')
-@if ($canFill)
+@if (! $canFill)
+{{-- Sent or closed: the unsent copy in this browser is no longer needed. --}}
+<script>try { localStorage.removeItem(@json($draftKey)); } catch (e) {}</script>
+@else
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('sbo-form');
@@ -168,8 +172,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const submit = document.getElementById('sbo-submit');
     const warn = document.getElementById('sbo-warn');
     const last = panels.length - 1;
+    const saved = document.getElementById('sbo-saved');
+    const DRAFT = @json($draftKey);
     let step = 0;
     let sent = false;
+    let draftSaved = false;
 
     const answered = q => !!q.querySelector('input:checked');
     const unanswered = panel => [...panel.querySelectorAll('[data-question]')].filter(q => !answered(q));
@@ -179,6 +186,48 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('sbo-answered').textContent = n;
         document.getElementById('sbo-bar').style.width = (n / questions.length * 100) + '%';
     }
+
+    /* ---- Autosave: stays in this browser, also after a reload or logout ---- */
+    const picked = () => Object.fromEntries([...form.querySelectorAll('[data-question] input:checked')].map(i => [i.name, i.value]));
+
+    function save() {
+        const answers = picked();
+        if (!Object.keys(answers).length) return;
+        try {
+            localStorage.setItem(DRAFT, JSON.stringify({ step, answers }));
+            draftSaved = true;
+            saved.firstElementChild.textContent = 'Tersimpan otomatis di browser ini.';
+            saved.hidden = false;
+        } catch (e) {
+            draftSaved = false; // storage blocked or full: warn before leaving instead
+            saved.hidden = true;
+        }
+    }
+
+    // Returns the block the employee was in, or 0.
+    function restore() {
+        let draft = null;
+        try { draft = JSON.parse(localStorage.getItem(DRAFT)); } catch (e) {}
+        if (!draft || typeof draft.answers !== 'object' || !draft.answers) return 0;
+        // Answers the server just sent back (after an error) are newer than the draft.
+        if (Object.keys(picked()).length) return 0;
+        form.querySelectorAll('[data-question] input').forEach(i => { i.checked = draft.answers[i.name] === i.value; });
+        if (!Object.keys(picked()).length) return 0;
+        draftSaved = true;
+        saved.firstElementChild.textContent = 'Isian sebelumnya dipulihkan.';
+        saved.hidden = false;
+        return Math.min(Math.max(parseInt(draft.step, 10) || 0, 0), last);
+    }
+
+    document.getElementById('sbo-clear').addEventListener('click', () => {
+        if (!confirm('Hapus semua isian yang belum dikirim?')) return;
+        try { localStorage.removeItem(DRAFT); } catch (e) {}
+        form.querySelectorAll('[data-question] input').forEach(i => { i.checked = false; });
+        saved.hidden = true;
+        draftSaved = false;
+        progress();
+        show(0);
+    });
 
     function show(i, scroll = true) {
         step = i;
@@ -194,6 +243,7 @@ document.addEventListener('DOMContentLoaded', function () {
         next.textContent = i === 0 ? 'Mulai mengisi' : 'Lanjut';
         warn.hidden = true;
         if (scroll) {
+            save();
             document.getElementById('survei').scrollIntoView();
             panels[i].querySelector('h2').focus({ preventScroll: true });
         }
@@ -217,6 +267,7 @@ document.addEventListener('DOMContentLoaded', function () {
         q.classList.remove('is-missing');
         if (!unanswered(panels[step]).length) warn.hidden = true;
         progress();
+        save();
     });
     next.addEventListener('click', () => { if (complete(step)) show(step + 1); });
     back.addEventListener('click', () => show(step - 1));
@@ -231,13 +282,14 @@ document.addEventListener('DOMContentLoaded', function () {
         submit.textContent = 'Mengirim…';
     });
     window.addEventListener('beforeunload', e => {
-        if (!sent && questions.some(answered)) e.preventDefault();
+        if (!sent && !draftSaved && questions.some(answered)) e.preventDefault();
     });
     // Coming back with the browser's Back button restores a page that was sent.
     window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
+    const resumeAt = restore();
     progress();
-    show(0, false);
+    show(resumeAt, false);
 });
 </script>
 @endif

@@ -390,9 +390,7 @@ html.dark .rk-tile-icon { color: color-mix(in srgb, var(--tile-accent) 55%, whit
   font-size: 0.925rem;
   color: var(--text-strong);
   line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 .rk-tile-sub {
   display: block;
