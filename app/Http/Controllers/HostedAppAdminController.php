@@ -70,6 +70,7 @@ class HostedAppAdminController extends Controller
             'year' => (int) now()->year,
             'visibility' => HostedApp::VISIBILITY_PUBLIC,
             'is_active' => true,
+            'show_on_dashboard' => true,
         ]);
 
         return view('hosted-apps.admin.form', $this->withSidebar([
@@ -280,6 +281,8 @@ class HostedAppAdminController extends Controller
                     ->ignore($app?->id),
             ],
             'description' => ['nullable', 'string', 'max:1000'],
+            'dashboard_subtitle' => ['nullable', 'string', 'max:120'],
+            'show_on_dashboard' => ['nullable', 'boolean'],
             'visibility' => ['required', Rule::in(array_keys(HostedApp::VISIBILITIES))],
             'allowed_roles' => ['array', 'required_if:visibility,' . HostedApp::VISIBILITY_ROLES],
             'allowed_roles.*' => [Rule::in(array_keys(HostedApp::ROLES))],
@@ -306,6 +309,7 @@ class HostedAppAdminController extends Controller
             'category' => 'kategori',
             'year' => 'tahun',
             'slug' => 'nama route',
+            'dashboard_subtitle' => 'teks di Dashboard',
         ]);
 
         return [
@@ -314,11 +318,13 @@ class HostedAppAdminController extends Controller
             'year' => (int) $data['year'],
             'slug' => $data['slug'],
             'description' => $data['description'] ?? null,
+            'dashboard_subtitle' => trim((string) ($data['dashboard_subtitle'] ?? '')) ?: null,
             'visibility' => $data['visibility'],
             'allowed_roles' => $data['visibility'] === HostedApp::VISIBILITY_ROLES
                 ? array_values(array_unique($data['allowed_roles']))
                 : null,
             'is_active' => $request->boolean('is_active'),
+            'show_on_dashboard' => $request->boolean('show_on_dashboard'),
         ];
     }
 

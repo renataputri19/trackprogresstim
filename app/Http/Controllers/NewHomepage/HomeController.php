@@ -225,10 +225,14 @@ class HomeController extends Controller
             ? \App\Models\User::orderBy('name')->get(['id', 'name', 'email'])
             : collect();
 
+        // Apps uploaded in Kelola Aplikasi that this user may open; new ones appear by themselves.
+        $webApps = \App\Models\HostedApp::forDashboard($user);
+
         return view('new-homepage.dashboard', compact(
             'user',
             'userTim',
-            'managedUsers'
+            'managedUsers',
+            'webApps'
         ));
     }
 

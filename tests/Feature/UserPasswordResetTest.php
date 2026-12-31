@@ -51,6 +51,9 @@ class UserPasswordResetTest extends TestCase
             $table->unsignedBigInteger('tim_id')->nullable();
             $table->timestamps();
         });
+        // ...and the apps from Kelola Aplikasi, shown as tiles.
+        (require database_path('migrations/2026_11_27_000001_create_hosted_apps_tables.php'))->up();
+        (require database_path('migrations/2026_12_31_000001_add_dashboard_fields_to_hosted_apps.php'))->up();
 
         $this->itStaff = User::forceCreate([
             'name' => 'Renata Putri Henessa, S.Tr.Stat.',

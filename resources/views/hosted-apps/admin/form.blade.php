@@ -7,6 +7,7 @@
     $haVisibility = old('visibility', $app->visibility);
     $haRoles = $errors->any() ? (array) old('allowed_roles', []) : $app->roleKeys();
     $haActive = $errors->any() ? (bool) old('is_active') : (bool) $app->is_active;
+    $haOnDashboard = $errors->any() ? (bool) old('show_on_dashboard') : (bool) $app->show_on_dashboard;
     $haCategories = collect($sidebar['categories'])->keys()->push(\App\Models\HostedApp::DEFAULT_CATEGORY)->unique()->sort()->values();
     $haSize = function ($bytes) {
         $bytes = (int) $bytes;
@@ -386,12 +387,28 @@
             <textarea id="ha-desc" name="description" rows="2" maxlength="1000" class="rk-input" placeholder="Mis. aplikasi layanan administrasi Subbagian Umum, pemilik: …">{{ old('description', $app->description) }}</textarea>
             @error('description')<p class="ha-error">{{ $message }}</p>@enderror
 
+            <div class="mt-4">
+                <label for="ha-dash-sub" class="rk-label">Teks di Dashboard <span class="font-normal text-[color:var(--text-faint)]">(opsional, terlihat semua pengguna)</span></label>
+                <input id="ha-dash-sub" name="dashboard_subtitle" maxlength="120" class="rk-input" value="{{ old('dashboard_subtitle', $app->dashboard_subtitle) }}" placeholder="Mis. Nomor Surat, Keuangan & Layanan Umum">
+                <p class="ha-hint">Baris kecil di bawah nama aplikasi pada kartunya di Dashboard RENTAK. Kosong = "Aplikasi Web".</p>
+                @error('dashboard_subtitle')<p class="ha-error">{{ $message }}</p>@enderror
+            </div>
+
             <label class="ha-switch mt-4">
                 <input type="checkbox" name="is_active" value="1" {{ $haActive ? 'checked' : '' }}>
                 <span class="ha-switch-track"></span>
                 <span>
                     <span class="block text-sm font-semibold text-[color:var(--text-strong)]">Aktif</span>
                     <span class="block text-xs text-[color:var(--text-muted)]">Jika nonaktif, alamat hanya bisa dibuka IT Staff (pengguna lain mendapat 404).</span>
+                </span>
+            </label>
+
+            <label class="ha-switch mt-4">
+                <input type="checkbox" name="show_on_dashboard" value="1" {{ $haOnDashboard ? 'checked' : '' }}>
+                <span class="ha-switch-track"></span>
+                <span>
+                    <span class="block text-sm font-semibold text-[color:var(--text-strong)]">Tampilkan di Dashboard RENTAK</span>
+                    <span class="block text-xs text-[color:var(--text-muted)]">Muncul sebagai kartu di Dashboard bagi pengguna yang boleh membukanya (lihat Akses). Matikan untuk salinan uji.</span>
                 </span>
             </label>
         </section>

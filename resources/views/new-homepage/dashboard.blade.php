@@ -197,6 +197,21 @@
                 <svg class="rk-tile-arrow h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
 
+            {{-- Apps from Kelola Aplikasi (e.g. SIMPATI): every active app this user may open, added automatically --}}
+            @foreach($webApps ?? [] as $webApp)
+            <a href="{{ $webApp->url() }}" class="rk-tile" style="--tile-accent:{{ $webApp->dashboardAccent() }}">
+                @if($webApp->isNewOnDashboard())<span class="rk-chip-new">Baru</span>@endif
+                <span class="rk-tile-icon">
+                    <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20"/><path d="M6 6h.01"/><path d="M9 6h.01"/><path d="M7 13h10"/><path d="M7 16h6"/></svg>
+                </span>
+                <span class="rk-tile-body">
+                    <span class="rk-tile-title">{{ $webApp->name }}</span>
+                    <span class="rk-tile-sub">{{ $webApp->dashboardSubtitle() }}</span>
+                </span>
+                <svg class="rk-tile-arrow h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            @endforeach
+
             {{-- ===== IT-staff-only tiles ===== --}}
             @if(auth()->user()->is_it_staff)
             {{-- Laksamana Export (IT only) --}}

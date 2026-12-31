@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -63,9 +64,11 @@ class HostedApp extends Model
         'year',
         'slug',
         'description',
+        'dashboard_subtitle',
         'visibility',
         'allowed_roles',
         'is_active',
+        'show_on_dashboard',
         'db_enabled',
         'db_settings',
         'created_by',
@@ -76,6 +79,7 @@ class HostedApp extends Model
         'year' => 'integer',
         'allowed_roles' => 'array',
         'is_active' => 'boolean',
+        'show_on_dashboard' => 'boolean',
         'db_enabled' => 'boolean',
         'db_settings' => 'array',
     ];
@@ -264,6 +268,52 @@ class HostedApp extends Model
                 ->contains(fn ($key) => (bool) $user->getAttribute('is_' . $key)),
             default => false,
         };
+    }
+
+    // ---- RENTAK dashboard tiles -------------------------------------------------------
+
+    /** Tile colours, picked per app from its address so each app keeps its colour. */
+    private const DASHBOARD_ACCENTS = ['#2a62c9', '#7c3aed', '#db2777', '#ea580c', '#0891b2', '#65a30d', '#4f46e5', '#b45309'];
+
+    /**
+     * The apps on this user's RENTAK dashboard (/welcome): active, not hidden
+     * by IT, and open to this user (allows()), by name. A new app shows up by
+     * itself; IT staff see role-restricted ones too, but not inactive ones.
+     */
+    public static function forDashboard(User $user): Collection
+    {
+        return static::query()
+            ->where('is_active', true)
+            ->where('show_on_dashboard', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'category', 'year', 'slug', 'dashboard_subtitle', 'visibility', 'allowed_roles', 'is_active', 'created_at'])
+            ->filter(fn (self $app) => $app->allows($user))
+            ->values();
+    }
+
+    /** The line under the app's name on its tile, e.g. "Aplikasi Web · Khusus IT Staff". */
+    public function dashboardSubtitle(): string
+    {
+        $text = trim((string) $this->dashboard_subtitle) ?: 'Aplikasi Web';
+        if ($this->visibility === self::VISIBILITY_ROLES && $this->roleKeys()) {
+            $text .= ' · Khusus ' . implode(', ', array_map(fn ($key) => self::ROLES[$key], $this->roleKeys()));
+        }
+
+        return $text;
+    }
+
+    public function dashboardAccent(): string
+    {
+        return self::DASHBOARD_ACCENTS[crc32($this->path()) % count(self::DASHBOARD_ACCENTS)];
+    }
+
+    /** How long an uploaded app's tile carries the "Baru" chip. */
+    public const DASHBOARD_NEW_DAYS = 90;
+
+    /** Uploaded in the last DASHBOARD_NEW_DAYS days: the tile gets a "Baru" chip. */
+    public function isNewOnDashboard(): bool
+    {
+        return $this->created_at !== null && $this->created_at->gt(now()->subDays(self::DASHBOARD_NEW_DAYS));
     }
 
     /**

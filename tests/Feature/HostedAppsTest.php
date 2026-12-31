@@ -54,6 +54,7 @@ class HostedAppsTest extends TestCase
         });
         (require database_path('migrations/2026_11_27_000001_create_hosted_apps_tables.php'))->up();
         (require database_path('migrations/2026_11_27_000002_create_hosted_app_database_tables.php'))->up();
+        (require database_path('migrations/2026_12_31_000001_add_dashboard_fields_to_hosted_apps.php'))->up();
 
         $this->it =User::forceCreate(['name' => 'IT Staff', 'email' => 'it@bps.go.id', 'password' => bcrypt('secret'), 'is_it_staff' => true]);
         $this->admin = User::forceCreate(['name' => 'Admin', 'email' => 'admin@bps.go.id', 'password' => bcrypt('secret'), 'is_admin' => true]);
@@ -382,5 +383,78 @@ class HostedAppsTest extends TestCase
         $response->assertOk();
         $this->assertSame(sha1($html), sha1($response->getContent()));
         $this->assertSame(['logo-bps.png'], HostedAppFile::localReferences($html));
+    }
+
+    // ---- RENTAK dashboard tiles ---------------------------------------------
+
+    public function test_dashboard_lists_the_apps_each_user_may_open(): void
+    {
+        $this->makeApp(['name' => 'Survei Publik', 'slug' => 'survei']);
+        $this->makeApp(['name' => 'SIMPATI', 'slug' => 'simpati', 'visibility' => HostedApp::VISIBILITY_AUTH, 'dashboard_subtitle' => 'Nomor Surat & Layanan Umum']);
+        $this->makeApp(['name' => 'Alat IT', 'slug' => 'alat-it', 'visibility' => HostedApp::VISIBILITY_ROLES, 'allowed_roles' => ['it_staff']]);
+        $this->makeApp(['name' => 'Arsip Lama', 'slug' => 'lama', 'is_active' => false]);
+        $this->makeApp(['name' => 'SIMPATI Uji', 'slug' => 'simpati-uji', 'visibility' => HostedApp::VISIBILITY_AUTH, 'show_on_dashboard' => false]);
+
+        $names = fn (User $user) => HostedApp::forDashboard($user)->pluck('name')->all();
+        $this->assertSame(['SIMPATI', 'Survei Publik'], $names($this->pegawai));
+        $this->assertSame(['SIMPATI', 'Survei Publik'], $names($this->admin));
+        // IT staff also see apps limited to IT, but not inactive or hidden ones.
+        $this->assertSame(['Alat IT', 'SIMPATI', 'Survei Publik'], $names($this->it));
+
+        $this->assertSame('Nomor Surat & Layanan Umum', HostedApp::where('slug', 'simpati')->first()->dashboardSubtitle());
+        $this->assertSame('Aplikasi Web', HostedApp::where('slug', 'survei')->first()->dashboardSubtitle());
+        $this->assertSame('Aplikasi Web · Khusus IT Staff', HostedApp::where('slug', 'alat-it')->first()->dashboardSubtitle());
+        // "Baru" for 90 days after upload.
+        $simpati = HostedApp::where('slug', 'simpati')->first();
+        $this->assertTrue($simpati->isNewOnDashboard());
+        $simpati->created_at = now()->subDays(60);
+        $this->assertTrue($simpati->isNewOnDashboard());
+        $simpati->created_at = now()->subDays(91);
+        $this->assertFalse($simpati->isNewOnDashboard());
+    }
+
+    public function test_welcome_page_shows_a_tile_for_each_app(): void
+    {
+        Schema::create('user_assignments', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id');
+            $table->foreignId('tim_id')->nullable();
+            $table->timestamps();
+        });
+        $this->makeApp(['name' => 'SIMPATI - 2171', 'slug' => 'simpati', 'visibility' => HostedApp::VISIBILITY_AUTH, 'dashboard_subtitle' => 'Nomor Surat, Keuangan & Layanan Umum']);
+        $this->makeApp(['name' => 'Salinan Uji', 'slug' => 'simpati-uji', 'show_on_dashboard' => false]);
+
+        $this->actingAs($this->pegawai)->get(route('welcome'))->assertOk()
+            ->assertSee('SIMPATI - 2171')
+            ->assertSee('Nomor Surat, Keuangan & Layanan Umum')
+            ->assertSee('/app/2026/simpati/')
+            ->assertDontSee('Salinan Uji');
+    }
+
+    public function test_it_staff_set_the_dashboard_text_and_can_hide_an_app(): void
+    {
+        $this->actingAs($this->it)->get(route('hosted-apps.admin.create'))->assertOk()
+            ->assertSee('name="show_on_dashboard" value="1" checked', false);
+
+        $this->upload(['dashboard_subtitle' => '  Nomor Surat & Layanan Umum ', 'show_on_dashboard' => '1'])->assertSessionHasNoErrors();
+        $app = HostedApp::firstOrFail();
+        $this->assertSame('Nomor Surat & Layanan Umum', $app->dashboard_subtitle);
+        $this->assertTrue($app->show_on_dashboard);
+        $this->assertSame(['SIMPATI - 2171'], HostedApp::forDashboard($this->pegawai)->pluck('name')->all());
+
+        $this->actingAs($this->it)->get(route('hosted-apps.admin.edit', $app))->assertOk()
+            ->assertSee('Tampilkan di Dashboard RENTAK')
+            ->assertSee('value="Nomor Surat &amp; Layanan Umum"', false);
+
+        // Switch off and text cleared: the app keeps working, it just leaves the dashboard.
+        $this->actingAs($this->it)->put(route('hosted-apps.admin.update', $app), [
+            'name' => $app->name, 'category' => 'app', 'year' => 2026, 'slug' => $app->slug,
+            'visibility' => 'public', 'is_active' => '1', 'dashboard_subtitle' => '',
+        ])->assertSessionHasNoErrors();
+        $app->refresh();
+        $this->assertFalse($app->show_on_dashboard);
+        $this->assertNull($app->dashboard_subtitle);
+        $this->assertSame([], HostedApp::forDashboard($this->pegawai)->all());
+        $this->get('/app/2026/simpati-2171/')->assertOk();
     }
 }
