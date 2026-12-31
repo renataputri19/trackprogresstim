@@ -42,6 +42,7 @@ Homestead.yaml
 /supabase*.json
 /Supabase Snippet*.csv
 /SBO_*.docx
+/PAK Pegawai*.xlsx
 
 # ---- Logs & misc ----
 *.stackdump
