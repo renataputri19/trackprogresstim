@@ -128,6 +128,7 @@ return [
      */
     'results_access' => [
         'yoselin.purba@bps.go.id',
+        'putri.henessa@bps.go.id', // Superadmin RENTAK
     ],
 
 ];

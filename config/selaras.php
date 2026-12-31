@@ -16,6 +16,7 @@ return [
     // Like OMEGA's results_access this is NOT tied to is_admin / is_it_staff.
     'managers' => [
         'emaaprilia@bps.go.id',
+        'putri.henessa@bps.go.id', // Superadmin RENTAK
     ],
 
     // Sees everything but cannot change anything (Kepala BPS Kota Batam).
