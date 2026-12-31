@@ -41,6 +41,7 @@ Homestead.yaml
 /index-SIMPATI-*.html
 /supabase*.json
 /Supabase Snippet*.csv
+/SBO_*.docx
 
 # ---- Logs & misc ----
 *.stackdump

@@ -87,6 +87,19 @@
                 <svg class="rk-tile-arrow h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
 
+            {{-- SBO (Survei Budaya Organisasi BPS 2026) --}}
+            <a href="{{ route('sbo.index') }}" class="rk-tile" style="--tile-accent:#6366f1">
+                <span class="rk-chip-new">Baru</span>
+                <span class="rk-tile-icon">
+                    @include('new-homepage.partials.icon', ['name' => 'clipboard', 'class' => 'h-6 w-6'])
+                </span>
+                <span class="rk-tile-body">
+                    <span class="rk-tile-title">Survei Budaya Organisasi</span>
+                    <span class="rk-tile-sub">SBO BPS 2026</span>
+                </span>
+                <svg class="rk-tile-arrow h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+
             {{-- SELARAS (angka kredit Statistisi & Prakom) — DITAHAN, belum dibuka; rutenya juga dikomentari di routes/web.php.
             <a href="{{ route('selaras.index') }}" class="rk-tile" style="--tile-accent:#0d9488">
                 <span class="rk-chip-new">Baru</span>

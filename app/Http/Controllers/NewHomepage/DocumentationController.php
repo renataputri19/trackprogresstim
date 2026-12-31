@@ -49,6 +49,19 @@ class DocumentationController extends Controller
                 ],
                 'note' => 'Satu periode penilaian berlangsung setiap triwulan. Pastikan memberikan suara sebelum periode ditutup.',
             ],
+            [
+                'id' => 'sbo',
+                'icon' => 'clipboard',
+                'title' => 'Survei Budaya Organisasi BPS 2026',
+                'intro' => 'Survei tentang budaya kerja, peran pimpinan, dan lingkungan organisasi di BPS Kota Batam. Setiap pegawai mengisi satu kali dan jawabannya disimpan tanpa nama.',
+                'steps' => [
+                    'Buka Survei Budaya Organisasi dari Dashboard.',
+                    'Periksa Blok I. Identitas terisi otomatis dari akun Anda.',
+                    'Jawab semua pernyataan di Blok II, III, dan IV dengan skala 1 (Sangat Tidak Setuju) sampai 6 (Sangat Setuju).',
+                    'Klik Kirim survei. Jawaban tidak dapat diubah setelah dikirim.',
+                ],
+                'note' => 'Sistem mencatat siapa yang sudah mengisi, terpisah dari jawabannya. Rekapitulasi anonim hanya dapat dilihat oleh pihak yang diberi akses.',
+            ],
             /* SELARAS — DITAHAN, belum dibuka (lihat routes/web.php).
             [
                 'id' => 'selaras',

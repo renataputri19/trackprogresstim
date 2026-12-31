@@ -175,6 +175,12 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/omega/teams', [App\Http\Controllers\OmegaController::class, 'resetTeams'])
         ->name('omega.teams.reset');
 
+    // SBO — Survei Budaya Organisasi BPS 2026 (jawaban anonim).
+    Route::get('/sbo', [App\Http\Controllers\SboController::class, 'index'])->name('sbo.index');
+    Route::post('/sbo', [App\Http\Controllers\SboController::class, 'submit'])->name('sbo.submit');
+    // Dashboard — akses dibatasi ke email di config('sbo.results_access')
+    Route::get('/sbo/results', [App\Http\Controllers\SboController::class, 'results'])->name('sbo.results');
+
     // SELARAS — angka kredit Statistisi & Pranata Komputer.
     // Hak akses diatur di config/selaras.php: pengelola (CRUD), Kepala (lihat saja), pegawai (data sendiri).
     // DITAHAN: belum dibuka. Untuk mengaktifkan, hapus komentar blok ini, tile SELARAS di
