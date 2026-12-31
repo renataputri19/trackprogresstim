@@ -103,7 +103,7 @@
                     @foreach ([
                         ['Rata-rata tertinggi', 'Yang sudah kuat.', $highest, 'mean'],
                         ['Rata-rata terendah', 'Bahan perbaikan pertama.', $lowest, 'mean'],
-                        ['Jawaban paling beragam', 'Pengalaman pegawai paling berbeda (simpangan baku).', $mostVaried, 'spread'],
+                        ['Jawaban paling beragam', 'Pendapat pegawai paling berbeda. Angka 0 berarti semua menjawab sama; makin besar, makin berbeda.', $mostVaried, 'spread'],
                     ] as [$title, $sub, $rows, $field])
                         <div class="omega-card p-6">
                             <h2 class="sbo-h">{{ $title }}</h2>
@@ -127,13 +127,14 @@
                                 <option value="{{ $key }}">Blok {{ $key }}. {{ $block['title'] }}</option>
                             @endforeach
                         </select>
-                        <select id="sbo-sort" class="omega-field" aria-label="Urutkan">
+                        <select id="sbo-sort" class="omega-field" aria-label="Urutkan" aria-describedby="sbo-sort-help">
                             <option value="order">Urutan kuesioner</option>
                             <option value="low">Rata-rata terendah</option>
                             <option value="high">Rata-rata tertinggi</option>
                             <option value="spread">Jawaban paling beragam</option>
                         </select>
                     </div>
+                    <p class="sbo-sort-help" id="sbo-sort-help" role="status"></p>
                     @include('sbo.partials.legend')
                     <div class="sbo-row sbo-row--head" aria-hidden="true">
                         <span>Pernyataan</span><span>Sebaran jawaban</span><span>Rata-rata</span><span>Setuju + Sangat Setuju</span>
@@ -212,10 +213,19 @@ document.addEventListener('DOMContentLoaded', function () {
             high: (a, b) => b.dataset.mean - a.dataset.mean || by.order(a, b),
             spread: (a, b) => b.dataset.spread - a.dataset.spread || by.order(a, b),
         };
-        const update = () => [...rows.children].sort(by[sort.value]).forEach(r => {
-            r.hidden = !!block.value && r.dataset.block !== block.value;
-            rows.append(r);
-        });
+        const help = {
+            order: 'Sesuai urutan pernyataan di survei.',
+            low: 'Rata-rata = jumlah semua skor dibagi jumlah jawaban. Yang teratas paling perlu diperbaiki.',
+            high: 'Rata-rata = jumlah semua skor dibagi jumlah jawaban. Yang teratas sudah paling baik.',
+            spread: 'Yang teratas paling berbeda jawabannya, misalnya sebagian setuju dan sebagian tidak. Kalau semua menjawab sama, posisinya paling bawah.',
+        };
+        const update = () => {
+            document.getElementById('sbo-sort-help').textContent = help[sort.value];
+            [...rows.children].sort(by[sort.value]).forEach(r => {
+                r.hidden = !!block.value && r.dataset.block !== block.value;
+                rows.append(r);
+            });
+        };
         block.addEventListener('change', update);
         sort.addEventListener('change', update);
         update(); // the browser may restore earlier choices on reload
