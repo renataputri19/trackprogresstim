@@ -19,11 +19,7 @@ class SelarasController extends Controller
     public function index(Request $request)
     {
         if (! Akses::lihatSemua($request->user())) {
-            $saya = $this->milikSaya($request);
-
-            return $saya
-                ? view('selaras.pegawai.show', ['p' => $saya, 'pribadi' => true, 'catatan' => null])
-                : view('selaras.kosong');
+            return $this->saya($request);
         }
 
         $pegawai = $this->semua();
@@ -42,6 +38,19 @@ class SelarasController extends Controller
                     fn ($a, $b) => strcasecmp($a->nama, $b->nama),
                 ])->take(8),
         ]);
+    }
+
+    /**
+     * The personal page: only your own data and no edit buttons, also for the
+     * manager and Kepala (they switch here from the page with everyone).
+     */
+    public function saya(Request $request)
+    {
+        $saya = SelarasPegawai::where('user_id', $request->user()->id)->first();
+
+        return $saya
+            ? view('selaras.pegawai.show', ['p' => $saya, 'pribadi' => true, 'catatan' => null])
+            : view('selaras.kosong');
     }
 
     public function pegawai(Request $request)
@@ -86,11 +95,6 @@ class SelarasController extends Controller
     private function semua(): Collection
     {
         return SelarasPegawai::query()->orderBy('nama')->get();
-    }
-
-    private function milikSaya(Request $request): ?SelarasPegawai
-    {
-        return SelarasPegawai::where('user_id', $request->user()->id)->first();
     }
 
     /** @return array<string, int> "Statistisi Ahli Muda" => 9, in jenjang order */

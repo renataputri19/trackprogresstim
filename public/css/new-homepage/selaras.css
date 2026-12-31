@@ -13,6 +13,17 @@ html.dark .sl a:not(.rk-btn):not(.sl-tab):not(.sl-person) { color:var(--brand-30
 .sl a:not(.rk-btn):not(.sl-tab):hover { text-decoration:underline; }
 .sl .rk-btn { text-decoration:none; }
 
+/* Own data <-> everyone's data (manager and Kepala only). The dark band marks the side with everyone. */
+.sl-mode { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem 1.25rem; margin-bottom:1.75rem; padding:.6rem; border-radius:var(--radius-lg); background:var(--surface); border:1px solid var(--border-strong); font-size:.86rem; color:var(--text); }
+.sl-mode.is-semua { background:#0e4a43; border-color:#0e4a43; color:#e7f2ef; }
+.sl-mode-switch { display:inline-flex; gap:.25rem; padding:.25rem; border-radius:var(--radius); background:var(--surface-muted); }
+.sl-mode.is-semua .sl-mode-switch { background:rgba(255,255,255,.12); }
+.sl .sl-mode-switch a:not(.rk-btn):not(.sl-tab):not(.sl-person) { display:inline-flex; align-items:center; gap:.45rem; padding:.55rem .95rem; border-radius:var(--radius-sm); color:inherit; font-weight:600; text-decoration:none; }
+.sl .sl-mode-switch a[aria-current]:not(.rk-btn):not(.sl-tab):not(.sl-person) { background:var(--brand-700); color:#fff; }
+.sl .sl-mode.is-semua .sl-mode-switch a[aria-current]:not(.rk-btn):not(.sl-tab):not(.sl-person) { background:#fff; color:#0e4a43; }
+.sl-mode-switch a:focus-visible { outline:2px solid var(--brand-400); outline-offset:2px; }
+@media (max-width:639px) { .sl-mode-switch { display:grid; width:100%; grid-template-columns:1fr 1fr; } .sl .sl-mode-switch a:not(.rk-btn):not(.sl-tab):not(.sl-person) { justify-content:center; padding-inline:.5rem; text-align:center; } .sl-mode p { padding:0 .35rem .25rem; } }
+
 /* Head + tabs */
 .sl-head { display:flex; flex-wrap:wrap; gap:1rem 2rem; align-items:flex-end; justify-content:space-between; }
 .sl-head h1 { margin-top:.5rem; font-size:clamp(1.5rem,3vw,2rem); font-weight:800; }

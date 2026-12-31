@@ -65,6 +65,33 @@ class SelarasAksesTest extends SelarasTestCase
         $this->tidakBolehMengubah($saya, $pak);
     }
 
+    public function test_manager_and_kepala_switch_between_their_own_page_and_everyone(): void
+    {
+        $this->pegawai(['nama' => 'Orang Lain, SST', 'angka_kredit' => 77.777]);
+        foreach ([[$this->ema, 'Kelola semua pegawai'], [$this->kepala, 'Lihat semua pegawai']] as [$akun, $semua]) {
+            // Without angka kredit of their own the personal side explains why it is empty.
+            $this->actingAs($akun)->get(route('selaras.saya'))->assertOk()->assertSee('Anda tidak memiliki data angka kredit')->assertSee($semua);
+
+            $p = $this->pegawai(['nama' => $akun->name, 'user_id' => $akun->id]);
+            $this->get(route('selaras.saya'))->assertOk()
+                ->assertSee('Tampilan pribadi')->assertSee('40,625')->assertSee($semua)
+                ->assertDontSee('77,777')->assertDontSee('Ubah AK')->assertDontSee('Ubah data')->assertDontSee('Buat PAK')->assertDontSee('Monitoring kenaikan');
+            $this->get(route('selaras.panduan', ['dari' => 'saya']))->assertOk()->assertSee('Tampilan pribadi');
+
+            $this->get(route('selaras.index'))->assertOk()->assertDontSee('Tampilan pribadi')->assertSee('Monitoring kenaikan')->assertSee(route('selaras.saya'));
+            $this->get(route('selaras.pegawai.show', $p))->assertOk()->assertSee('Ini data Anda sendiri');
+        }
+    }
+
+    public function test_employees_have_no_switch(): void
+    {
+        $this->pegawai(['user_id' => $this->budi->id]);
+        foreach (['selaras.index', 'selaras.saya', 'selaras.panduan'] as $nama) {
+            $this->actingAs($this->budi)->get(route($nama))->assertOk()
+                ->assertDontSee('semua pegawai')->assertDontSee('Tampilan pribadi')->assertDontSee('Monitoring kenaikan');
+        }
+    }
+
     public function test_renaming_an_account_does_not_open_someone_elses_data(): void
     {
         $this->pegawai(['nama' => 'Orang Lain, SST', 'angka_kredit' => 77.777]);

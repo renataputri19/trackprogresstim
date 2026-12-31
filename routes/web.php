@@ -185,6 +185,7 @@ Route::middleware(['auth'])->group(function () {
     // Hak akses diatur di config/selaras.php: pengelola (CRUD), Kepala (lihat saja), pegawai (data sendiri).
     Route::prefix('selaras')->name('selaras.')->group(function () {
         Route::get('/', [App\Http\Controllers\SelarasController::class, 'index'])->name('index');
+        Route::get('/saya', [App\Http\Controllers\SelarasController::class, 'saya'])->name('saya');
         Route::get('/monitoring', [App\Http\Controllers\SelarasController::class, 'monitoring'])->name('monitoring');
         Route::get('/panduan', [App\Http\Controllers\SelarasController::class, 'panduan'])->name('panduan');
 

@@ -5,7 +5,8 @@
 @section('judul', $pribadi ? 'Angka kredit saya' : 'Detail pegawai')
 @section('ket', 'Data per '.Format::bulanTahun($p->ak_per).'. Perkiraan dihitung dengan anggapan SKP berikutnya Baik.')
 @php
-    $kelola = \App\Services\Selaras\Akses::kelola(auth()->user());
+    // The personal page never shows edit buttons, not even to the manager.
+    $kelola = ! $pribadi && \App\Services\Selaras\Akses::kelola(auth()->user());
 @endphp
 @section('aksi')
     @if($kelola)
@@ -21,6 +22,9 @@
     $sJ = $c->statusJenjang();
     $sP = $c->statusPangkat();
 @endphp
+@if(! $pribadi && $p->user_id === auth()->id())
+    <div class="sl-note">@include('selaras._ikon', ['n' => 'info'])<div>Ini data Anda sendiri, dibuka dari daftar semua pegawai. <a href="{{ route('selaras.saya') }}">Buka angka kredit saya</a></div></div>
+@endif
 @if($catatan)
     <div class="sl-note is-warn">@include('selaras._ikon', ['n' => 'alert'])<div><strong>Perlu dicek.</strong> {{ $catatan }}</div></div>
 @endif
