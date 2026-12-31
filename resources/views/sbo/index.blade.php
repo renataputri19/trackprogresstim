@@ -69,16 +69,16 @@
 
                         <div class="sbo-progress">
                             <ol class="sbo-steps" aria-label="Bagian survei">
-                                <li data-step-label="0">Blok I</li>
+                                <li><button type="button" data-step-label="0">Blok I<span class="sr-only"></span></button></li>
                                 @foreach ($blocks as $key => $block)
-                                    <li data-step-label="{{ $loop->iteration }}">Blok {{ $key }}</li>
+                                    <li><button type="button" data-step-label="{{ $loop->iteration }}">Blok {{ $key }}<span class="sr-only"></span></button></li>
                                 @endforeach
                             </ol>
                             <div class="omega-wizard-progress">
                                 <div class="omega-progress-track"><div class="omega-progress-fill" id="sbo-bar"></div></div>
                                 <span class="omega-progress-label"><b id="sbo-answered">0</b> / {{ $totalQuestions }} terjawab</span>
                             </div>
-                            <p class="sbo-saved" id="sbo-saved" role="status" hidden><span></span> <button type="button" id="sbo-clear">Kosongkan isian</button></p>
+                            <p class="sbo-saved" id="sbo-saved" role="status" hidden></p>
                         </div>
 
                         {{-- Blok I: identity, taken from the account --}}
@@ -134,10 +134,20 @@
 
                         <p class="sbo-warn" id="sbo-warn" role="alert" hidden></p>
 
+                        {{-- Blok IV only, while answers are missing: says why "Kirim survei" is off. --}}
+                        <div class="sbo-left" id="sbo-left" hidden>
+                            <p>Tombol Kirim survei aktif setelah semua pernyataan dijawab. Belum lengkap:</p>
+                            <div>
+                                @foreach ($blocks as $key => $block)
+                                    <button type="button" data-jump="{{ $loop->iteration }}">Blok {{ $key }} (<b></b>)</button>
+                                @endforeach
+                            </div>
+                        </div>
+
                         <div class="omega-nav">
                             <button type="button" class="omega-btn-ghost" id="sbo-back" hidden>Kembali</button>
                             <button type="button" class="omega-btn ml-auto" id="sbo-next">Mulai mengisi</button>
-                            <button type="submit" class="omega-submit ml-auto" id="sbo-submit" hidden>Kirim survei</button>
+                            <button type="submit" class="omega-submit ml-auto" id="sbo-submit" aria-describedby="sbo-left" hidden disabled>Kirim survei</button>
                         </div>
                     </form>
                 @endif
@@ -173,6 +183,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const warn = document.getElementById('sbo-warn');
     const last = panels.length - 1;
     const saved = document.getElementById('sbo-saved');
+    const left = document.getElementById('sbo-left');
+    const jumps = [...left.querySelectorAll('[data-jump]')];
     const DRAFT = @json($draftKey);
     let step = 0;
     let sent = false;
@@ -185,6 +197,18 @@ document.addEventListener('DOMContentLoaded', function () {
         const n = questions.filter(answered).length;
         document.getElementById('sbo-answered').textContent = n;
         document.getElementById('sbo-bar').style.width = (n / questions.length * 100) + '%';
+        labels.forEach((l, k) => {
+            const done = !unanswered(panels[k]).length;
+            l.classList.toggle('is-done', done);
+            l.querySelector('.sr-only').textContent = done ? ' (lengkap)' : ' (belum lengkap)';
+        });
+        jumps.forEach(j => {
+            const missing = unanswered(panels[j.dataset.jump]).length;
+            j.hidden = missing === 0;
+            j.querySelector('b').textContent = missing;
+        });
+        submit.disabled = n < questions.length;
+        left.hidden = step !== last || !submit.disabled;
     }
 
     /* ---- Autosave: stays in this browser, also after a reload or logout ---- */
@@ -196,7 +220,7 @@ document.addEventListener('DOMContentLoaded', function () {
         try {
             localStorage.setItem(DRAFT, JSON.stringify({ step, answers }));
             draftSaved = true;
-            saved.firstElementChild.textContent = 'Tersimpan otomatis di browser ini.';
+            saved.textContent = 'Tersimpan otomatis di browser ini.';
             saved.hidden = false;
         } catch (e) {
             draftSaved = false; // storage blocked or full: warn before leaving instead
@@ -214,27 +238,16 @@ document.addEventListener('DOMContentLoaded', function () {
         form.querySelectorAll('[data-question] input').forEach(i => { i.checked = draft.answers[i.name] === i.value; });
         if (!Object.keys(picked()).length) return 0;
         draftSaved = true;
-        saved.firstElementChild.textContent = 'Isian sebelumnya dipulihkan.';
+        saved.textContent = 'Isian sebelumnya dipulihkan.';
         saved.hidden = false;
         return Math.min(Math.max(parseInt(draft.step, 10) || 0, 0), last);
     }
-
-    document.getElementById('sbo-clear').addEventListener('click', () => {
-        if (!confirm('Hapus semua isian yang belum dikirim?')) return;
-        try { localStorage.removeItem(DRAFT); } catch (e) {}
-        form.querySelectorAll('[data-question] input').forEach(i => { i.checked = false; });
-        saved.hidden = true;
-        draftSaved = false;
-        progress();
-        show(0);
-    });
 
     function show(i, scroll = true) {
         step = i;
         panels.forEach((p, k) => p.classList.toggle('is-active', k === i));
         labels.forEach((l, k) => {
             l.classList.toggle('is-current', k === i);
-            l.classList.toggle('is-done', k < i);
             if (k === i) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current');
         });
         back.hidden = i === 0;
@@ -242,6 +255,7 @@ document.addEventListener('DOMContentLoaded', function () {
         submit.hidden = i !== last;
         next.textContent = i === 0 ? 'Mulai mengisi' : 'Lanjut';
         warn.hidden = true;
+        progress();
         if (scroll) {
             save();
             document.getElementById('survei').scrollIntoView();
@@ -269,7 +283,10 @@ document.addEventListener('DOMContentLoaded', function () {
         progress();
         save();
     });
-    next.addEventListener('click', () => { if (complete(step)) show(step + 1); });
+    // Blocks can be visited in any order; only sending needs every answer.
+    labels.forEach((l, k) => l.addEventListener('click', () => show(k)));
+    jumps.forEach(j => j.addEventListener('click', () => { show(+j.dataset.jump); complete(step); }));
+    next.addEventListener('click', () => show(step + 1));
     back.addEventListener('click', () => show(step - 1));
     form.addEventListener('submit', e => {
         if (sent) return e.preventDefault();
@@ -287,9 +304,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Coming back with the browser's Back button restores a page that was sent.
     window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
-    const resumeAt = restore();
-    progress();
-    show(resumeAt, false);
+    show(restore(), false);
 });
 </script>
 @endif

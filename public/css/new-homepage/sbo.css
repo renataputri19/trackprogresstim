@@ -27,12 +27,13 @@ html.dark .sbo {
 .sbo-progress .omega-wizard-progress { flex: 0 1 17rem; min-width: 0; }
 .sbo-progress .omega-progress-track { flex: 1 1 0; width: auto; min-width: 0; }
 .sbo-saved { flex-basis: 100%; font-size: 0.8rem; color: var(--text-muted); }
-.sbo-saved button { padding: 0; font-weight: 600; color: var(--brand-700); background: none; border: 0; text-decoration: underline; }
-html.dark .sbo-saved button { color: var(--brand-300); }
-.sbo-steps li { padding: 0.3rem 0.65rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.sbo-steps button { min-height: 36px; padding: 0.3rem 0.7rem; border: 1px solid var(--border-strong); border-radius: 9px; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); background: var(--surface); white-space: nowrap; cursor: pointer; }
+.sbo-steps button:hover { border-color: var(--brand-500); background: var(--surface-hover); }
+.sbo-steps button:focus-visible, .sbo-left button:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .sbo-steps .is-done { color: var(--brand-700); }
-.sbo-steps .is-current { color: #fff; background: var(--brand-700); }
+.sbo-steps .is-done::after { content: " ✓" / ""; }
 html.dark .sbo-steps .is-done { color: var(--brand-300); }
+.sbo-steps button.is-current, html.dark .sbo-steps button.is-current { color: #fff; background: var(--brand-700); border-color: var(--brand-700); }
 .sbo .omega-panel-team:focus { outline: none; }
 
 /* ---- Blok I -------------------------------------------------------------- */
@@ -67,6 +68,12 @@ html.dark .sbo-q-no { color: var(--brand-300); }
 .sbo-q.is-missing .sbo-opt { border-color: #d97706; }
 .sbo-warn { margin-top: 0.5rem; font-size: 0.9rem; font-weight: 600; color: #b45309; }
 html.dark .sbo-warn { color: #fcd34d; }
+.sbo-left { margin-top: 0.5rem; padding: 0.9rem 1rem; border-radius: 12px; font-size: 0.88rem; line-height: 1.5; color: var(--text); background: var(--surface-muted); }
+.sbo-left[hidden], .sbo-left button[hidden] { display: none; }
+.sbo-left > div { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.sbo-left button { min-height: 36px; padding: 0.3rem 0.75rem; border: 1px solid var(--border-strong); border-radius: 9px; font-weight: 600; color: var(--text-strong); background: var(--surface); cursor: pointer; }
+.sbo-left button:hover { border-color: var(--brand-500); background: var(--surface-hover); }
+.sbo .omega-submit:disabled { color: var(--text-muted); background: var(--surface-muted); border: 1px solid var(--border-strong); opacity: 1; }
 @media (max-width: 639px) {
     .sbo .omega-wizard { padding: 1.25rem 1rem 1.5rem; }
     .sbo-progress { margin-inline: -0.5rem; padding: 0.6rem 0.5rem; }
@@ -77,7 +84,13 @@ html.dark .sbo-warn { color: #fcd34d; }
     .sbo-opt { justify-content: center; }
     .sbo-opt-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .sbo-ends { display: flex; }
-    .sbo-steps li { padding: 0.3rem 0.5rem; }
+    .sbo-steps { flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, auto); }
+    .sbo-steps button { width: 100%; padding: 0.3rem 0.25rem; }
+}
+
+@media (max-width: 359px) {
+    .sbo-steps { gap: 0.25rem; }
+    .sbo-steps button { padding-inline: 0.1rem; font-size: 0.72rem; }
 }
 
 /* ---- Dashboard ----------------------------------------------------------- */

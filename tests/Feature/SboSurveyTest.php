@@ -108,6 +108,15 @@ class SboSurveyTest extends TestCase
         $this->get(route('sbo.index'))->assertSee("localStorage.removeItem(\"$key\")", false)->assertDontSee('localStorage.setItem(DRAFT', false);
     }
 
+    public function test_blocks_open_freely_and_sending_waits_for_every_answer(): void
+    {
+        $page = $this->actingAs($this->account('Hardoni'))->get(route('sbo.index'))->assertDontSee('Kosongkan isian');
+        foreach (range(0, 3) as $i) {
+            $page->assertSee('<button type="button" data-step-label="' . $i . '">', false);
+        }
+        $this->assertMatchesRegularExpression('/<button type="submit"[^>]*id="sbo-submit"[^>]* disabled>/', $page->getContent());
+    }
+
     public function test_answers_cannot_be_linked_to_a_person(): void
     {
         $this->fill('Hardoni');

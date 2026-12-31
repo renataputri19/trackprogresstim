@@ -57,7 +57,7 @@ class DocumentationController extends Controller
                 'steps' => [
                     'Buka Survei Budaya Organisasi dari Dashboard.',
                     'Periksa Blok I. Identitas terisi otomatis dari akun Anda.',
-                    'Jawab semua pernyataan di Blok II, III, dan IV dengan skala 1 (Sangat Tidak Setuju) sampai 6 (Sangat Setuju). Isian tersimpan otomatis di browser yang Anda pakai, jadi bisa dilanjutkan nanti.',
+                    'Jawab semua pernyataan di Blok II, III, dan IV dengan skala 1 (Sangat Tidak Setuju) sampai 6 (Sangat Setuju). Blok bisa dibuka dalam urutan apa pun. Isian tersimpan otomatis di browser yang Anda pakai, jadi bisa dilanjutkan nanti.',
                     'Klik Kirim survei. Jawaban tidak dapat diubah setelah dikirim.',
                 ],
                 'note' => 'Sistem mencatat siapa yang sudah mengisi, terpisah dari jawabannya. Rekapitulasi anonim hanya dapat dilihat oleh pihak yang diberi akses.',
