@@ -25,10 +25,6 @@ abstract class SelarasTestCase extends TestCase
     {
         parent::setUp();
 
-        // SELARAS is on hold: its routes, dashboard tile and help entries are commented out
-        // (see routes/web.php). Delete this line when it opens again.
-        $this->markTestSkipped('SELARAS ditahan: rutenya dikomentari di routes/web.php.');
-
         config([
             'database.default' => 'sqlite',
             'database.connections.sqlite.database' => ':memory:',

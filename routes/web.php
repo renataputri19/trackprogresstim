@@ -183,10 +183,6 @@ Route::middleware(['auth'])->group(function () {
 
     // SELARAS — angka kredit Statistisi & Pranata Komputer.
     // Hak akses diatur di config/selaras.php: pengelola (CRUD), Kepala (lihat saja), pegawai (data sendiri).
-    // DITAHAN: belum dibuka. Untuk mengaktifkan, hapus komentar blok ini, tile SELARAS di
-    // new-homepage/dashboard.blade.php, entri SELARAS di DocumentationController & TutorialController,
-    // dan markTestSkipped di tests/Feature/SelarasTestCase.php.
-    /*
     Route::prefix('selaras')->name('selaras.')->group(function () {
         Route::get('/', [App\Http\Controllers\SelarasController::class, 'index'])->name('index');
         Route::get('/monitoring', [App\Http\Controllers\SelarasController::class, 'monitoring'])->name('monitoring');
@@ -208,7 +204,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/pak/{pak}/cetak', [App\Http\Controllers\SelarasPakController::class, 'cetak'])->whereNumber('pak')->name('pak.cetak');
         Route::delete('/pak/{pak}', [App\Http\Controllers\SelarasPakController::class, 'destroy'])->whereNumber('pak')->name('pak.destroy');
     });
-    */
 
     // Add User (IT staff only) - creating accounts from the welcome dashboard.
     // The it_staff middleware is the real authorization gate; the UI is only hidden.

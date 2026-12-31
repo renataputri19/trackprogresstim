@@ -62,7 +62,6 @@ class DocumentationController extends Controller
                 ],
                 'note' => 'Sistem mencatat siapa yang sudah mengisi, terpisah dari jawabannya. Rekapitulasi anonim hanya dapat dilihat oleh pihak yang diberi akses.',
             ],
-            /* SELARAS — DITAHAN, belum dibuka (lihat routes/web.php).
             [
                 'id' => 'selaras',
                 'icon' => 'chart',
@@ -76,7 +75,6 @@ class DocumentationController extends Controller
                 ],
                 'note' => 'Data diisi Subbagian Umum. Bila angka kredit Anda tidak sesuai atau akun belum terhubung, hubungi Subbagian Umum.',
             ],
-            */
             [
                 'id' => 'haloip',
                 'icon' => 'ticket',

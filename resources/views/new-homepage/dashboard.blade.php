@@ -100,7 +100,7 @@
                 <svg class="rk-tile-arrow h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
 
-            {{-- SELARAS (angka kredit Statistisi & Prakom) — DITAHAN, belum dibuka; rutenya juga dikomentari di routes/web.php.
+            {{-- SELARAS (angka kredit Statistisi & Prakom) --}}
             <a href="{{ route('selaras.index') }}" class="rk-tile" style="--tile-accent:#0d9488">
                 <span class="rk-chip-new">Baru</span>
                 <span class="rk-tile-icon">
@@ -112,7 +112,6 @@
                 </span>
                 <svg class="rk-tile-arrow h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
-            --}}
 
             {{-- Statistik Sektoral (Monalisa) --}}
             <a href="https://datakita.angkabatam.id/monalisa" target="_blank" rel="noopener" class="rk-tile" style="--tile-accent:#f97316">
